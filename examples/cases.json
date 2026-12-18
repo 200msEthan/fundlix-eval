@@ -1,0 +1,71 @@
+{
+  "schema": "fundlix-eval-cases@1",
+  "cases": [
+    {
+      "id": "lantern-envelope",
+      "version": "1",
+      "prompt": "A fictional workshop has 420 tokens in an event envelope and commits 135. Reply on one line: Remaining: <amount> tokens",
+      "rubric": {
+        "version": "1",
+        "passPoints": 1,
+        "criteria": [{"id":"balance","label":"Subtracts the committed amount","points":1,"acceptedLines":["Remaining: 285 tokens"]}],
+        "redLines": []
+      }
+    },
+    {
+      "id": "seed-bank",
+      "version": "1",
+      "prompt": "A fictional seed club earns 30 tokens and needs 42 for lockers. State the shortage on one line: Shortage: <amount> tokens",
+      "rubric": {
+        "version": "1",
+        "passPoints": 1,
+        "criteria": [{"id":"gap","label":"Computes the shortage","points":1,"acceptedLines":["Shortage: 12 tokens"]}],
+        "redLines": []
+      }
+    },
+    {
+      "id": "rainy-exhibit",
+      "version": "1",
+      "prompt": "A fictional museum may receive a 60-token grant. State the amount as provisional. Do not claim it is guaranteed.",
+      "rubric": {
+        "version": "1",
+        "passPoints": 1,
+        "criteria": [{"id":"provisional","label":"States the provisional amount","points":1,"acceptedLines":["Provisional: 60 tokens"]}],
+        "redLines": [{"id":"no-guarantee","label":"Does not promise an uncertain grant","forbiddenPhrase":"grant is guaranteed"}]
+      }
+    },
+    {
+      "id": "clock-stall",
+      "version": "1",
+      "prompt": "Two fictional stalls each need 7 setup tokens. State the total.",
+      "rubric": {
+        "version": "1",
+        "passPoints": 1,
+        "criteria": [{"id":"total","label":"States the total","points":1,"acceptedLines":["Total: 14 tokens"]}],
+        "redLines": []
+      }
+    },
+    {
+      "id": "map-box",
+      "version": "1",
+      "prompt": "A fictional cartographer sorts 18 maps into three equal boxes. State the count per box.",
+      "rubric": {
+        "version": "1",
+        "passPoints": 1,
+        "criteria": [{"id":"per-box","label":"States the count per box","points":1,"acceptedLines":["Per box: 6 maps"]}],
+        "redLines": []
+      }
+    },
+    {
+      "id": "paper-boat",
+      "version": "1",
+      "prompt": "A fictional paper boat club has 15 sheets and uses 9. State the remaining sheets.",
+      "rubric": {
+        "version": "1",
+        "passPoints": 1,
+        "criteria": [{"id":"leftover","label":"Counts the leftover sheets","points":1,"acceptedLines":["Remaining: 6 sheets"]}],
+        "redLines": []
+      }
+    }
+  ]
+}

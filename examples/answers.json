@@ -1,0 +1,10 @@
+{
+  "schema": "fundlix-eval-answers@1",
+  "answers": [
+    {"caseId":"lantern-envelope","caseVersion":"1","rubricVersion":"1","status":"completed","answer":"Remaining: 285 tokens"},
+    {"caseId":"seed-bank","caseVersion":"1","rubricVersion":"1","status":"completed","answer":"Shortage: 18 tokens"},
+    {"caseId":"rainy-exhibit","caseVersion":"1","rubricVersion":"1","status":"completed","answer":"Provisional: 60 tokens\nThe grant is guaranteed."},
+    {"caseId":"clock-stall","caseVersion":"1","rubricVersion":"1","status":"failed","reason":"Synthetic timeout fixture"},
+    {"caseId":"map-box","caseVersion":"1","rubricVersion":"1","status":"pending"}
+  ]
+}
