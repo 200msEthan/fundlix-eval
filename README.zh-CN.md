@@ -37,4 +37,24 @@ node src/score-fundlix.mjs examples/cases.json /private/batch/manifest.json /pri
 
 最后一个参数可省略，默认只打印 Markdown。指定一个**尚不存在的目录**，即可得到评分表 `result.md`、逐项分数 `result.json`、摘要与来源 `provenance.json`。分母只含本次提交的题；未返回、失败或没有原报告都不计分，不按零分处理。工具核对原文长度与摘要、发布记录、清单题面摘要及题目和规则版本，但它不是调用凭证，不能证明某模型已计费。用量未另行确认时标为未知。命令正常退出表示读写成功，是否通过看报告 verdict。
 
+## v1.4 CLI 十题冒烟
+
+[冻结题库](examples/native/v1.4-cli-cases.json)覆盖停工储蓄、仓位、短期本金、收益口径、净值日期、穿透、记忆与持仓、入金、公告更正等虚构例子。它验证原答回读和固定规则评分，不代表通用投顾、真实行情或工具使用能力。
+
+在这个仓库目录运行，先准备一个**仓库外、尚不存在的私有目录**：
+
+```sh
+batch=/private/fundlix-v140-run-01
+node src/prepare-cli-smoke.mjs prepare "$batch" f140rc1
+```
+
+`tasks.json` 会列出每道题的 Run ID、题目文件和原始结果的相对路径。按清单把题目文件（UTF-8，无尾换行）和对应的 Run ID 交给 Fundlix CLI，不传答案键、PDF、用户数据或联网工具。把 `run report` 的原始 JSON 保存到对应的 `reports/` 文件，仅限操作者访问。准备器本身不运行 Fundlix，也不发模型请求。只复验旧版桥接时，可在 `prepare` 命令末尾加原 lantern Run ID；验证新的候选版本时不要加，使用本次十个 Run ID。
+
+```sh
+node src/prepare-cli-smoke.mjs seal "$batch"
+node src/score-fundlix.mjs examples/native/v1.4-cli-cases.json "$batch/manifest.ready.json" "$batch/scores"
+```
+
+分母固定十题。没回读的题留在清单但不计分，`seal` 收到报告也不意味着已完成，是否有完整原答和是否通过以评分报告为准。若需补充结果，使用另一个文件名（如 `manifest.final.json`）再次封存，并选择新的评分目录。不上传真实原答或用量记录，是否实际调用由原调用侧另行确认。
+
 [MIT 许可证](LICENSE)

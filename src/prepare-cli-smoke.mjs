@@ -1,0 +1,103 @@
+// Offline handoff for the frozen v1.4 CLI release smoke. This does not run Fundlix.
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { readJson } from './native-report-adapter.mjs';
+
+const bookFile = new URL('../examples/native/v1.4-cli-cases.json', import.meta.url);
+const schema = 'fundlix-cli-report-manifest@1';
+const validRunId = x => typeof x === 'string' && /^[a-z0-9][a-z0-9._:-]{0,127}$/.test(x);
+const validPrefix = x => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(x);
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const json = x => JSON.stringify(x, null, 2) + '\n';
+const writeNew = (path, data) => writeFile(path, data, { flag: 'wx', mode: 0o600 });
+
+function require(ok, why) {
+  if (!ok) throw new Error(why);
+}
+
+function paths(id) {
+  return { questionFile: 'questions/' + id + '.txt', reportFile: 'reports/' + id + '.report.json' };
+}
+
+async function loadBook() {
+  const { doc, sha256 } = await readJson(bookFile);
+  return { cases: doc.cases, sha256 };
+}
+
+export async function prepare(directory, prefix, originalRunId) {
+  require(validPrefix(prefix) && (originalRunId === undefined || validRunId(originalRunId)), 'INVALID_RUN_ID');
+  const book = await loadBook();
+  const rows = book.cases.map((c, i) => ({
+    caseId: c.id, caseVersion: c.version, rubricVersion: c.rubric.version, promptSha256: hash(c.prompt),
+    runId: i === 0 && originalRunId ? originalRunId : prefix + '-' + c.id, report: null
+  }));
+  require(rows.every(row => validRunId(row.runId)) && new Set(rows.map(r => r.runId)).size === rows.length,
+    'INVALID_OR_DUPLICATE_RUN_ID');
+  const tasks = rows.map((row, i) => ({ caseId: row.caseId, runId: row.runId, promptSha256: row.promptSha256,
+    ...paths(row.caseId), action: i === 0 && originalRunId ? 'read-existing' : 'submit' }));
+  await mkdir(directory, { mode: 0o700 });
+  await mkdir(join(directory, 'questions'), { mode: 0o700 });
+  await mkdir(join(directory, 'reports'), { mode: 0o700 });
+  for (const [i, task] of tasks.entries()) await writeNew(join(directory, task.questionFile), book.cases[i].prompt);
+  await writeNew(join(directory, 'tasks.json'), json({ casebookSha256: book.sha256, tasks }));
+  await writeNew(join(directory, 'manifest.json'), json({ schema, sourceType: 'operator-capture', cases: rows }));
+  return { tasks, casebookSha256: book.sha256 };
+}
+
+export async function seal(directory, outputName = 'manifest.ready.json') {
+  require(typeof outputName === 'string' && /^manifest\.[a-z0-9][a-z0-9-]{0,59}\.json$/.test(outputName),
+    'INVALID_OUTPUT_NAME');
+  const { cases } = await loadBook();
+  const { doc } = await readJson(join(directory, 'manifest.json'));
+  require(doc?.schema === schema && doc.sourceType === 'operator-capture' && doc.cases?.length === cases.length,
+    'INVALID_SUBMISSION_MANIFEST');
+  const unique = new Set();
+  let captures = 0;
+  const rows = [];
+  for (const [i, row] of doc.cases.entries()) {
+    const c = cases[i];
+    require(row && Object.keys(row).length === 6 && row.caseId === c.id && row.caseVersion === c.version &&
+      row.rubricVersion === c.rubric.version && row.report === null && row.promptSha256 === hash(c.prompt) &&
+      validRunId(row.runId) && !unique.has(row.runId), 'INVALID_SUBMISSION_MANIFEST');
+    unique.add(row.runId);
+    const {questionFile, reportFile} = paths(c.id);
+    require(hash(await readFile(join(directory, questionFile))) === row.promptSha256, 'SUBMISSION_QUESTION_BYTES_CHANGED');
+    try {
+      const { doc: report } = await readJson(join(directory, reportFile));
+      require(report?.runId === row.runId, 'REPORT_RUN_ID_MISMATCH');
+      rows.push({ ...row, report: reportFile });
+      captures++;
+    } catch (e) {
+      if (e?.code !== 'ENOENT') throw e;
+      rows.push(row);
+    }
+  }
+  await writeNew(join(directory, outputName), json({ schema, sourceType: 'operator-capture', cases: rows }));
+  return { captures, total: rows.length, outputName };
+}
+
+async function main([command, directory, ...rest]) {
+  require(directory, 'USAGE');
+  if (command === 'prepare' && [1, 2].includes(rest.length)) {
+    const { tasks, casebookSha256 } = await prepare(directory, ...rest);
+    console.log('Prepared ' + tasks.length + ' frozen questions. casebook SHA-256: ' + casebookSha256);
+    console.log('Use tasks.json for question paths and Run IDs. No model was called.');
+  } else if (command === 'seal' && rest.length <= 1) {
+    const { captures, total, outputName } = await seal(directory, ...rest);
+    console.log('Attached ' + captures + '/' + total + ' captures to ' + outputName + '. Missing reports remain unscored.');
+  } else {
+    throw Error('USAGE');
+  }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main(process.argv.slice(2)).catch(error => {
+    const code = error?.code === 'EEXIST' ? 'OUTPUT_MUST_BE_NEW'
+      : /^[A-Z_]+$/.test(error?.message) ? error.message : 'INVALID_INPUT_OR_OUTPUT';
+    console.error('CLI smoke: ' + code + (code === 'USAGE'
+      ? '\n  node src/prepare-cli-smoke.mjs prepare NEW_PRIVATE_DIR RUN_PREFIX [EXISTING_LANTERN_RUN_ID]\n'
+        + '  node src/prepare-cli-smoke.mjs seal PRIVATE_DIR [manifest.NAME.json]' : ''));
+    process.exitCode = 1;
+  });
+}

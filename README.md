@@ -37,4 +37,24 @@ node src/score-fundlix.mjs examples/cases.json /private/batch/manifest.json /pri
 
 The optional **new** output directory receives `result.md`, `result.json` and `provenance.json`; without it, the command prints a Markdown score only. Scores cover the declared batch, not unrelated questions in the casebook. Pending, failed and missing originals remain unscored, never zero. The offline importer checks the original text’s byte count/hash, matching publication fields, submitted prompt hash and rubric version. These are consistency checks, not authentication or evidence of a paid invocation. Usage is unknown unless separately observed by the original caller. Use `result.json` verdicts, not successful process exit, to determine pass/fail.
 
+## Ten-case v1.4 CLI smoke
+
+The [frozen smoke casebook](examples/native/v1.4-cli-cases.json) tests short, fictional wealth and research scenarios with exact answer rules. It exercises original answer delivery and scoring, not general financial advice, file or data tools, or portfolio suitability.
+
+From this repo, create a fresh **private** batch directory outside the checkout before you submit:
+
+```sh
+batch=/private/fundlix-v140-run-01
+node src/prepare-cli-smoke.mjs prepare "$batch" f140rc1
+```
+
+The `tasks.json` file lists the Run IDs, exact UTF-8 question files (no extra newline) and expected paths for original CLI reports. Send only each listed question file with its Run ID. Do not include answer keys, a PDF, private data, or network tools. Save each original `run report` JSON at its listed path under `reports/` (owner access only). The helper never runs Fundlix or calls a model. An optional final argument to `prepare` reuses an existing lantern Run for a bridge check; omit it for a new release candidate's own 10-run batch.
+
+```sh
+node src/prepare-cli-smoke.mjs seal "$batch"
+node src/score-fundlix.mjs examples/native/v1.4-cli-cases.json "$batch/manifest.ready.json" "$batch/scores"
+```
+
+The denominator stays ten even if reports are missing. `seal` does not certify that a capture is complete; the grader checks original text and reports per-case status. For another score snapshot, seal to a new basename such as `manifest.final.json` and use a new output directory. Keep actual captures and usage records private. The preparation helper and Eval do not attest to a provider call.
+
 [MIT](LICENSE)
