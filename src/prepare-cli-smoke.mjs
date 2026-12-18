@@ -5,7 +5,10 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readJson } from './native-report-adapter.mjs';
 
-const bookFile = new URL('../examples/native/v1.4-cli-cases.json', import.meta.url);
+const bookFiles = {
+  '1': new URL('../examples/native/v1.4-cli-cases.json', import.meta.url),
+  '2': new URL('../examples/native/v1.4-cli-cases-v2.json', import.meta.url)
+};
 const schema = 'fundlix-cli-report-manifest@1';
 const validRunId = x => typeof x === 'string' && /^[a-z0-9][a-z0-9._:-]{0,127}$/.test(x);
 const validPrefix = x => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(x);
@@ -21,14 +24,16 @@ function paths(id) {
   return { questionFile: 'questions/' + id + '.txt', reportFile: 'reports/' + id + '.report.json' };
 }
 
-async function loadBook() {
-  const { doc, sha256 } = await readJson(bookFile);
+async function loadBook(rubricVersion) {
+  require(typeof rubricVersion === 'string' && Object.hasOwn(bookFiles, rubricVersion), 'INVALID_SUBMISSION_MANIFEST');
+  const { doc, sha256 } = await readJson(bookFiles[rubricVersion]);
   return { cases: doc.cases, sha256 };
 }
 
-export async function prepare(directory, prefix, originalRunId) {
+export async function prepare(directory, prefix, originalRunId, rubricVersion = '1') {
   require(validPrefix(prefix) && (originalRunId === undefined || validRunId(originalRunId)), 'INVALID_RUN_ID');
-  const book = await loadBook();
+  require(rubricVersion === '1' || originalRunId === undefined, 'V2_REQUIRES_NEW_RUNS');
+  const book = await loadBook(rubricVersion);
   const rows = book.cases.map((c, i) => ({
     caseId: c.id, caseVersion: c.version, rubricVersion: c.rubric.version, promptSha256: hash(c.prompt),
     runId: i === 0 && originalRunId ? originalRunId : prefix + '-' + c.id, report: null
@@ -49,10 +54,11 @@ export async function prepare(directory, prefix, originalRunId) {
 export async function seal(directory, outputName = 'manifest.ready.json') {
   require(typeof outputName === 'string' && /^manifest\.[a-z0-9][a-z0-9-]{0,59}\.json$/.test(outputName),
     'INVALID_OUTPUT_NAME');
-  const { cases } = await loadBook();
   const { doc } = await readJson(join(directory, 'manifest.json'));
-  require(doc?.schema === schema && doc.sourceType === 'operator-capture' && doc.cases?.length === cases.length,
+  require(doc?.schema === schema && doc.sourceType === 'operator-capture' && Array.isArray(doc.cases),
     'INVALID_SUBMISSION_MANIFEST');
+  const { cases } = await loadBook(doc.cases[0]?.rubricVersion);
+  require(doc.cases.length === cases.length, 'INVALID_SUBMISSION_MANIFEST');
   const unique = new Set();
   let captures = 0;
   const rows = [];
@@ -80,8 +86,9 @@ export async function seal(directory, outputName = 'manifest.ready.json') {
 
 async function main([command, directory, ...rest]) {
   require(directory, 'USAGE');
-  if (command === 'prepare' && [1, 2].includes(rest.length)) {
-    const { tasks, casebookSha256 } = await prepare(directory, ...rest);
+  if ((command === 'prepare' && [1, 2].includes(rest.length)) || (command === 'prepare-v2' && rest.length === 1)) {
+    const version = command === 'prepare-v2' ? '2' : '1';
+    const { tasks, casebookSha256 } = await prepare(directory, rest[0], rest[1], version);
     console.log('Prepared ' + tasks.length + ' frozen questions. casebook SHA-256: ' + casebookSha256);
     console.log('Use tasks.json for question paths and Run IDs. No model was called.');
   } else if (command === 'seal' && rest.length <= 1) {
@@ -97,6 +104,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       : /^[A-Z_]+$/.test(error?.message) ? error.message : 'INVALID_INPUT_OR_OUTPUT';
     console.error('CLI smoke: ' + code + (code === 'USAGE'
       ? '\n  node src/prepare-cli-smoke.mjs prepare NEW_PRIVATE_DIR RUN_PREFIX [EXISTING_LANTERN_RUN_ID]\n'
+        + '  node src/prepare-cli-smoke.mjs prepare-v2 NEW_PRIVATE_DIR RUN_PREFIX\n'
         + '  node src/prepare-cli-smoke.mjs seal PRIVATE_DIR [manifest.NAME.json]' : ''));
     process.exitCode = 1;
   });

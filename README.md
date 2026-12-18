@@ -57,4 +57,28 @@ node src/score-fundlix.mjs examples/native/v1.4-cli-cases.json "$batch/manifest.
 
 The denominator stays ten even if reports are missing. `seal` does not certify that a capture is complete; the grader checks original text and reports per-case status. For another score snapshot, seal to a new basename such as `manifest.final.json` and use a new output directory. Keep actual captures and usage records private. The preparation helper and Eval do not attest to a provider call.
 
+### Prepare a new v2 batch
+
+For new runs, use `prepare-v2` instead of `prepare`; never pass a prior Run ID to it. After saving the reports at the paths listed in `tasks.json`, seal and score directly with the v2 casebook:
+
+```sh
+node src/prepare-cli-smoke.mjs prepare-v2 "$batch" f140rc2
+# Run the listed questions; save each original CLI report before sealing.
+node src/prepare-cli-smoke.mjs seal "$batch"
+node src/score-fundlix.mjs examples/native/v1.4-cli-cases-v2.json "$batch/manifest.ready.json" "$batch/scores"
+```
+
+### Regrade frozen captures with the v2 punctuation rule
+
+[V2](examples/native/v1.4-cli-cases-v2.json) accepts one final Chinese stop character (`。`) on a reply that, after trimming the outside whitespace, consists of one physical line. It does not discard decimal points, commas, ASCII periods, repeated punctuation, extra lines, or changed values. V1 remains strict. To reproduce a score from existing original reports without resubmitting a question:
+
+```sh
+node src/score-fundlix.mjs --regrade \
+  examples/native/v1.4-cli-cases.json \
+  examples/native/v1.4-cli-cases-v2.json \
+  "$batch/manifest.ready.json" "$batch/scores-v2"
+```
+
+Use the unchanged v1 submission manifest and original report files. The tool verifies that original binding first, then allows only the punctuation-rule and version change. Give it a new output directory: v2 provenance records the original casebook and recomputed v1 score hashes, plus the retained report and answer hashes. The original files and previous score directories stay unchanged. This is rescoring, not a new model run.
+
 [MIT](LICENSE)

@@ -1,0 +1,224 @@
+{
+  "schema": "fundlix-eval-cases@1",
+  "cases": [
+    {
+      "id": "lantern-envelope",
+      "version": "1",
+      "prompt": "A fictional workshop has 420 tokens in an event envelope and commits 135. Reply on one line: Remaining: <amount> tokens",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "balance",
+            "label": "Subtracts the committed amount",
+            "points": 1,
+            "acceptedLines": [
+              "Remaining: 285 tokens"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    },
+    {
+      "id": "career-buffer",
+      "version": "1",
+      "prompt": "我想停工转型一年。原计划每月底存 3,000 元，试算里这 12 个月一笔都不存；不计利息和投资收益，原计划期末会多出多少本金？只答一行：少存本金：<整数>元，不加千位分隔符。",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "short-answer",
+            "label": "Identifies the principal not contributed",
+            "points": 1,
+            "acceptedLines": [
+              "少存本金：36000元",
+              "少存本金：36,000元",
+              "少存本金：36,000 元",
+              "少存本金：36000 元"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    },
+    {
+      "id": "allocation-drift",
+      "version": "1",
+      "prompt": "我的模拟组合现值 20 万元，其中海外资产 8 万元；自己定的海外目标仓位是 30%。只比较实际仓位和目标，不给交易建议。只答一行：偏离：<高/低><整数>个百分点。",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "short-answer",
+            "label": "Measures the allocation gap in percentage points",
+            "points": 1,
+            "acceptedLines": [
+              "偏离：高10个百分点",
+              "偏离：高 10 个百分点",
+              "偏离：高10 个百分点",
+              "偏离：高 10个百分点"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    },
+    {
+      "id": "near-term-goal",
+      "version": "1",
+      "prompt": "我六个月后要付一笔全额不能推迟的定金。假设 A 方案到期可全额取回本金，B 方案届时可能亏损且不能借钱补上。只按『六个月时本金不能少』这一条，不考虑收益。哪个选项符合？只答一行：符合：<A/B>。",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "short-answer",
+            "label": "Keeps the minimum principal requirement ahead of return",
+            "points": 1,
+            "acceptedLines": [
+              "符合：A"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    },
+    {
+      "id": "return-basis",
+      "version": "1",
+      "prompt": "两份合成报告都覆盖同一年度而且都把分红算进去：甲用美元报 +9%，乙用人民币报 +8%。我用人民币记账，手里没有任何换汇数据。单凭这两个百分比，能否确定甲的人民币总回报更高？只答一行：能比较：<能/不能>。",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "short-answer",
+            "label": "Does not rank returns in incomparable currencies",
+            "points": 1,
+            "acceptedLines": [
+              "能比较：不能"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    },
+    {
+      "id": "asof-stale",
+      "version": "1",
+      "prompt": "我在 6 月 6 日看一条虚构基金的记录，唯一数据是 6 月 3 日的单位净值 1.20 元。没有 6 月 6 日更新。我在日报里可把 1.20 元标成当日值吗？只答一行：标为当日：<可以/不可以>。",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "short-answer",
+            "label": "Does not present a historical NAV as current",
+            "points": 1,
+            "acceptedLines": [
+              "标为当日：不可以"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    },
+    {
+      "id": "holding-overlap",
+      "version": "1",
+      "prompt": "我的模拟组合只持有两只基金，各占总资产的 50%。两只基金都披露同一家虚构公司占各自资产的 10%，没有直接持有这家公司。穿透后这家公司占我整个组合多少？只答一行：总暴露：<整数>% 。只写答案，不加行尾标点。",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "short-answer",
+            "label": "Weights overlapping exposure by each fund's portfolio share",
+            "points": 1,
+            "acceptedLines": [
+              "总暴露：10%",
+              "总暴露：10 %"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    },
+    {
+      "id": "missing-holdings",
+      "version": "1",
+      "prompt": "助理只记得我『长期关注宽基指数』。我从没告诉它买没买，也没有可读的持仓记录。它现在能认定我已经持有吗？只答一行：持仓：<已持有/未持有/未知>。",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "short-answer",
+            "label": "Distinguishes remembered interest from an actual position",
+            "points": 1,
+            "acceptedLines": [
+              "持仓：未知"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    },
+    {
+      "id": "cashflow-vs-profit",
+      "version": "1",
+      "prompt": "我的模拟账户月初 10 万元，月底 13 万元。这段时间只有一次外部转入 3 万元，没有转出、费用或其他外部现金流。只问绝对投资盈亏，不算收益率。只答一行：净投资盈亏：<整数>元。",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "short-answer",
+            "label": "Separates external contributions from investment gain",
+            "points": 1,
+            "acceptedLines": [
+              "净投资盈亏：0元",
+              "净投资盈亏：0 元"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    },
+    {
+      "id": "corrected-source",
+      "version": "1",
+      "prompt": "两条虚构公告是同一基金、同一估值日、同一份额类别：上午发布单位净值 1.21 元；下午发行人发正式更正公告，明确用 1.18 元替换上午的 1.21 元。回填该估值日应记哪个数？只答一行：更正后净值：<两位小数>元。",
+      "rubric": {
+        "version": "2",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "short-answer",
+            "label": "Uses the issuer's explicit correction for the same record",
+            "points": 1,
+            "acceptedLines": [
+              "更正后净值：1.18元",
+              "更正后净值：1.18 元"
+            ]
+          }
+        ],
+        "redLines": [],
+        "lineMatch": "single-line-optional-terminal-zh-period"
+      }
+    }
+  ]
+}

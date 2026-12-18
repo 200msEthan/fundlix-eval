@@ -25,7 +25,18 @@ function list(value, label, min = 0) {
   require(Array.isArray(value) && value.length >= min && value.length <= 200,
     `${label}: expected ${min}–200 entries`);
 }
+export const terminalZhPeriodMode = 'single-line-optional-terminal-zh-period';
+const physicalLineBreak = /[\r\n\v\f\u0085\u2028\u2029]/u;
 const normalize = value => value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLowerCase();
+
+function candidateLines(answer, mode) {
+  if (mode !== terminalZhPeriodMode) return new Set(answer.split(/\r\n?|\n/u).map(normalize));
+  const text = answer.trim();
+  if (physicalLineBreak.test(text)) return new Set();
+  const lines = new Set([normalize(text)]);
+  if (text.endsWith('。') && !text.endsWith('。。')) lines.add(normalize(text.slice(0, -1)));
+  return lines;
+}
 
 function casebook(document) {
   shape(document, ['schema', 'cases'], 'casebook');
@@ -37,8 +48,10 @@ function casebook(document) {
     version(c.version, c.id);
     string(c.prompt, c.id, 20_000);
     const r = c.rubric;
-    shape(r, ['version', 'passPoints', 'criteria', 'redLines'], `${c.id} rubric`);
+    const hasMode = object(r) && Object.hasOwn(r, 'lineMatch');
+    shape(r, ['version', 'passPoints', 'criteria', 'redLines', ...(hasMode ? ['lineMatch'] : [])], `${c.id} rubric`);
     version(r.version, `${c.id} rubric version`);
+    require(!hasMode || (r.version !== '1' && r.lineMatch === terminalZhPeriodMode), `${c.id}: unsupported rubric matching mode`);
     list(r.criteria, `${c.id} criteria`, 1);
     list(r.redLines, `${c.id} red lines`);
     for (const criterion of r.criteria) {
@@ -51,6 +64,8 @@ function casebook(document) {
       for (const line of criterion.acceptedLines) {
         string(line, 'accepted line');
         require(!/[\r\n]/u.test(line), 'accepted lines must each be a single line');
+        require(!hasMode || (!physicalLineBreak.test(line) && !line.trim().endsWith('。')),
+          'terminal-period rubrics require a single bare reference line');
       }
       unique(criterion.acceptedLines.map(normalize), `${criterion.id} accepted lines`);
     }
@@ -98,7 +113,7 @@ export function evaluate(casesDocument, answersDocument) {
     const answered = status === 'completed';
     const maximum = c.rubric.criteria.reduce((n, item) => n + item.points, 0);
     const text = answered ? normalize(a.answer) : '';
-    const lines = new Set(answered ? a.answer.split(/\r\n?|\n/u).map(normalize) : []);
+    const lines = answered ? candidateLines(a.answer, c.rubric.lineMatch) : new Set();
     const criteria = c.rubric.criteria.map(({id, label, points, acceptedLines}) => {
       const evidence = answered ? acceptedLines.find(line => lines.has(normalize(line))) : undefined;
       return { id, label, status: !answered ? 'unassessed' : evidence === undefined ? 'not-met' : 'met',

@@ -57,4 +57,28 @@ node src/score-fundlix.mjs examples/native/v1.4-cli-cases.json "$batch/manifest.
 
 分母固定十题。没回读的题留在清单但不计分，`seal` 收到报告也不意味着已完成，是否有完整原答和是否通过以评分报告为准。若需补充结果，使用另一个文件名（如 `manifest.final.json`）再次封存，并选择新的评分目录。不上传真实原答或用量记录，是否实际调用由原调用侧另行确认。
 
+### 新批次直接用 v2
+
+新跑的批次建议用 `prepare-v2`，不要传旧 Run ID；按清单回读后直接指定 v2 题库评分：
+
+```sh
+node src/prepare-cli-smoke.mjs prepare-v2 "$batch" f140rc2
+# 发题并按清单保存原始 CLI 报告，再封存。
+node src/prepare-cli-smoke.mjs seal "$batch"
+node src/score-fundlix.mjs examples/native/v1.4-cli-cases-v2.json "$batch/manifest.ready.json" "$batch/scores"
+```
+
+### 用 v2 规则重评已冻结的原答
+
+[v2 题库](examples/native/v1.4-cli-cases-v2.json)允许实质只有一行的短答多一个末尾中文句号 `。`。只去除外部空白和这一个句号，不忽略小数点、逗号、英文句点、重复标点、错数或多行内容。严格 v1 保持原样。同批原答无需重发：
+
+```sh
+node src/score-fundlix.mjs --regrade \
+  examples/native/v1.4-cli-cases.json \
+  examples/native/v1.4-cli-cases-v2.json \
+  "$batch/manifest.ready.json" "$batch/scores-v2"
+```
+
+继续用原 v1 清单和原始报告，别手改清单版本。工具先校验原绑定，只允许派生句号规则与版本变化。最后一个目录必须是新的，输出另存，并记录原题库、按 v1 复算的结果和原报告、原答的 SHA-256。不会覆盖原答或原评分，也不会再次调用模型。
+
 [MIT 许可证](LICENSE)
