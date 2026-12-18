@@ -1,0 +1,9 @@
+{
+  "schema": "fundlix-eval-matrix-config@1",
+  "candidates": [
+    {"id": "fundlix-small", "agent": "fundlix", "model": "fixture/small-v1"},
+    {"id": "fundlix-large", "agent": "fundlix", "model": "fixture/large-v1"},
+    {"id": "opencode-small", "agent": "opencode", "model": "fixture/small-v1"},
+    {"id": "opencode-large", "agent": "opencode", "model": "fixture/large-v1"}
+  ]
+}

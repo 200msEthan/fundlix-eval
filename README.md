@@ -48,6 +48,19 @@ node src/cli-batch.mjs pair "$leftScoreDirectory" "$rightScoreDirectory"
 
 Pairing requires identical frozen selection and applied-rubric hashes. Different runs have different submission manifests; those must still independently verify against the frozen selection. If using `regrade` on two originally frozen v1 batches, compare only their v2 results; don't mix v1 and v2. The summary gives counts and how many cases were scored on both sides, never raw replies or usage. Do not mix synthetic and operator captures. This is sampling and offline comparison, not model dispatch, a significance test, or the ten-case release smoke.
 
+## Plan comparisons across Agents and models
+
+Freeze one question set with the command above, then create a [matrix configuration](examples/native/agent-model-matrix.json). Give each candidate a unique ID, an Agent ID and a provider-qualified model ID. Reuse the selected questions for every candidate:
+
+```sh
+node src/cli-batch.mjs matrix examples/native/v1.4-cli-cases-v2.json \
+  selection.json examples/native/agent-model-matrix.json --markdown
+```
+
+Omit `--markdown` for JSON, including the selection fingerprint and a `runPrefix` for each candidate. Pass each prefix and the same `selection.json` to `prepare-frozen` above, once per candidate. The example plans 20 answers (four candidates × five questions), four single-factor comparisons and two excluded pairs with both factors changed. Save each candidate's answers once; the same saved batch can be used in more than one pair.
+
+This is a **plan, not a run**. It does not start or switch a model, load credentials, or establish that settings actually stayed fixed. Before interpreting differences, verify the actual model, prompt, tool permissions, and data cutoff. Use `pair` only with the appropriate saved results and matching selection and rubric.
+
 ## What the result means
 
 - [Casebook](examples/cases.json): give each case and rubric a version, list weighted criteria, and set a passing score. A criterion matches one of its accepted **whole lines** after Unicode, whitespace and case normalization.

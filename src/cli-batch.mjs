@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { collect, prepare } from './prepare-cli-smoke.mjs';
 import { scoreFundlix } from './score-fundlix.mjs';
 import { freezeSelection, pairFrozen, selectionJson } from './frozen-selection.mjs';
+import { matrixMarkdown, planMatrix } from './comparison-matrix.mjs';
 import { readJson } from './native-report-adapter.mjs';
 
 const path = name => fileURLToPath(new URL(name, import.meta.url));
@@ -128,6 +129,12 @@ async function demo(directory) {
 
 async function main(args) {
   const [mode,base,manifestName,seed] = args;
+  if (mode==='matrix' && (args.length===4 || args.length===5 && args[4]==='--markdown')) {
+    const [book,selection,config] = await Promise.all([readJson(base),readJson(manifestName),readJson(seed)]);
+    const plan = planMatrix(book.doc,selection.doc,config.doc);
+    process.stdout.write(args[4]==='--markdown' ? matrixMarkdown(plan) : json(plan));
+    return;
+  }
   if (mode==='freeze' && args.length===4) {
     const [book,plan] = await Promise.all([readJson(base),readJson(manifestName)]);
     process.stdout.write(selectionJson(freezeSelection(book.doc,plan.doc,seed)));
@@ -157,6 +164,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1]))
       ? '\n  node src/cli-batch.mjs demo NEW_PRIVATE_DIR\n  node src/cli-batch.mjs score EXISTING_PRIVATE_BATCH'
         + '\n  node src/cli-batch.mjs regrade EXISTING_V1_BATCH [ORIGINAL_MANIFEST.json]'
         + '\n  node src/cli-batch.mjs freeze CASEBOOK.json STRATA.json SEED'
+        + '\n  node src/cli-batch.mjs matrix CASEBOOK.json SELECTION.json MATRIX.json [--markdown]'
         + '\n  node src/cli-batch.mjs pair LEFT_SCORE_DIR RIGHT_SCORE_DIR' : '')+'\n');
     process.exitCode=1;
   });

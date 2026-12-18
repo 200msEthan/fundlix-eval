@@ -48,6 +48,19 @@ node src/cli-batch.mjs pair "$leftScoreDirectory" "$rightScoreDirectory"
 
 只有两边的冻结选题和实际评分规则摘要一致才能配对。两边的 Run ID 可以不同，但各自清单都必须匹配相同的冻结题。若两个 v1 批次均用 `regrade` 升级，只比较两个 v2 结果，不混比 v1 和 v2，也不混比合成与操作者回读。输出有两边各自计数及双方均有分数的题数，不含原答或模型用量。这不是模型调度、显著性检验或十题发版验收。
 
+## 规划多 Agent、多模型横评
+
+先用上面的命令冻结一份题组，再写一份[实验矩阵配置](examples/native/agent-model-matrix.json)。每个候选填一个唯一编号、Agent 标识及带提供方前缀的模型标识；所有候选共用原 `selection.json`。
+
+```sh
+node src/cli-batch.mjs matrix examples/native/v1.4-cli-cases-v2.json \
+  selection.json examples/native/agent-model-matrix.json --markdown
+```
+
+去掉 `--markdown` 可查看 JSON，包括题组指纹和每个候选的 `runPrefix`。将各自的前缀和同一份 `selection.json` 交给上面的 `prepare-frozen`，每个候选准备一次。示例用 2 个 Agent、2 个模型测同样的 5 道题，共计划 20 份原答；4 组只改变一个因素，另外 2 组同时换了 Agent 和模型，不用来归因。每份原答保存一次，就可用于多组对照。
+
+这是**实验计划，不是真实运行**。命令不会发题、切模型、读取凭据，也不证明运行条件实际没有变化。拿结果做判断前，请核对实际模型、提示词、工具权限和资料时点，再对题组与评分口径一致的原答用 `pair`。
+
 ## 怎么看结果
 
 - [题库](examples/cases.json)记录题目版本、评分规则版本、各项分值和通过线。每一项须匹配一条完整的参考行；匹配前统一 Unicode、空格和大小写。
