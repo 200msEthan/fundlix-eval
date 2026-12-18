@@ -3,10 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "demo": "node src/cli.mjs examples/cases.json examples/answers.json demo-output",
-    "test": "node --test"
+    "test": "node --test",
+    "demo:fundlix": "node src/score-fundlix.mjs"
   },
   "license": "MIT"
 }

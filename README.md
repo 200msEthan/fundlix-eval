@@ -21,14 +21,20 @@ No install step. The demo writes `demo-output/result.json` and `demo-output/resu
 
 The examples deliberately use short, structured answers. Literal rules cannot judge paraphrases, conflicting claims, negation, or evidence quality. Use these checks for regression tests, not as a substitute for review or investment advice.
 
-## Score an existing Fundlix answer
+## Score a Fundlix CLI report
 
-Choose a synthetic question from the casebook and ask it in the Fundlix CLI. When that run has completed, use its published answer in a new answer-set JSON file matching the example. Then score the saved answer without running Fundlix or any model again:
+`npm run demo:fundlix` runs the whole path with a fictional native CLI report: it checks the published text, grades the submitted case, and prints the score **1/1** alongside the matching line. No key, model, database, install step or network is involved. A successful fixture does **not** prove that a real model ran.
+
+For an existing run, keep the handoff local:
+
+1. **At submission**, record the case ID and version, rubric version, Run ID and SHA-256 of the exact UTF-8 question (no added newline) in a trusted local manifest. Follow [the example](examples/native/manifest.json), but set `sourceType` to `operator-capture`. The CLI report cannot independently identify the submitted prompt. Do not assign a question to an answer after seeing it.
+2. On the machine holding the run, save the output of Fundlix’s `run report --project PROJECT --run RUN` as the manifest’s relative report file. Keep the actual report and submission record private. Set `report` to `null` if no original report is available.
+3. From this repo, run:
 
 ```sh
-node src/cli.mjs examples/cases.json my-fundlix-answers.json fundlix-results
+node src/score-fundlix.mjs examples/cases.json /private/batch/manifest.json /private/batch/new-results
 ```
 
-Only use answers that you are allowed to copy. Keep private answers and results out of the repository.
+The optional **new** output directory receives `result.md`, `result.json` and `provenance.json`; without it, the command prints a Markdown score only. Scores cover the declared batch, not unrelated questions in the casebook. Pending, failed and missing originals remain unscored, never zero. The offline importer checks the original text’s byte count/hash, matching publication fields, submitted prompt hash and rubric version. These are consistency checks, not authentication or evidence of a paid invocation. Usage is unknown unless separately observed by the original caller. Use `result.json` verdicts, not successful process exit, to determine pass/fail.
 
 [MIT](LICENSE)

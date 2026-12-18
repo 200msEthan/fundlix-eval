@@ -1,0 +1,14 @@
+{
+  "schema": "fundlix-cli-report-manifest@1",
+  "sourceType": "synthetic-fixture",
+  "cases": [
+    {
+      "caseId": "lantern-envelope",
+      "caseVersion": "1",
+      "rubricVersion": "1",
+      "runId": "lantern-envelope-fixture",
+      "report": "lantern.report.json",
+      "promptSha256": "917ab6c107db999b1c5a4fb0223827ec5e83b55031d11e4382095e472b6f08bb"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "kind": "published-answer",
+  "runId": "lantern-envelope-fixture",
+  "status": "completed",
+  "code": null,
+  "report": null,
+  "reportStatus": "not-created",
+  "publicationStatus": "published",
+  "publication": {
+    "receipt": {
+      "schemaVersion": "publication-receipt@1",
+      "runId": "lantern-envelope-fixture",
+      "rootId": "lantern-envelope-fixture",
+      "blockId": "answer",
+      "revision": 1,
+      "deliveryOrdinal": 1,
+      "payloadHash": "aeb1747d7d7a7e18909fab86e2e46461fcc6891252594835edd2243beda1eb93",
+      "bindingHash": "eaee22d942c2551628401e9e24ef800e5c84195c395679e4569e52491cd55f01"
+    },
+    "content": {
+      "text": "Remaining: 285 tokens"
+    }
+  },
+  "answer": {
+    "text": "Remaining: 285 tokens",
+    "sha256": "91d93693eca3922464475d8fd6add0565cb5a138e89d021e09b389a9d1a6e01b",
+    "bytes": 21,
+    "semanticStatus": "unreviewed",
+    "verification": "at-publication"
+  }
+}
