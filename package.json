@@ -9,7 +9,8 @@
   "scripts": {
     "demo": "node src/cli.mjs examples/cases.json examples/answers.json demo-output",
     "test": "node --test",
-    "demo:fundlix": "node src/score-fundlix.mjs"
+    "demo:fundlix": "node src/score-fundlix.mjs",
+    "demo:batch": "node src/cli-batch.mjs demo demo-cli-batch"
   },
   "license": "MIT"
 }

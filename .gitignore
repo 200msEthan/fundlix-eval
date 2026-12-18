@@ -4,3 +4,4 @@ node_modules/
 # Local reports and operator imports
 fundlix-results/
 my-fundlix-answers.json
+demo-cli-batch/

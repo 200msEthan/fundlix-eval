@@ -13,6 +13,24 @@ npm test
 
 No install step. The demo writes `demo-output/result.json` and `demo-output/result.md`. Run your own files with `node src/cli.mjs cases.json answers.json output-directory`. Report files in the selected output directory are replaced on each successful run.
 
+## Batch scoring in one command
+
+```sh
+npm run demo:batch
+```
+
+The offline demonstration takes all ten frozen v2 questions through the bundled synthetic CLI's `run submit`, `run work`, and `run report` shapes, then scores their reports. It uses no API key, network, database or external model. Output is explicitly synthetic even when all ten pass. Run it again to reuse the same result rather than submit again.
+
+For reports from the real Fundlix CLI, use the private directory already created by `prepare-v2` (or `prepare` for an existing v1 batch). Save original `run report` JSON at the paths listed in `tasks.json`, then replace the manual seal and score steps with:
+
+```sh
+node src/cli-batch.mjs score "$batch"
+```
+
+It attaches the available reports and writes `summary.json`, `result.json`, `result.md` and `provenance.json` in a directory named for that exact evidence snapshot. Identical inputs reuse it; newly available reports produce a new snapshot without overwriting the old one. Failed or missing originals stay in the ten-case denominator, unscored. A low score does not trigger a retry. This mode only reads saved CLI output; it does not submit, work, load credentials, claim provider usage or publish a release. Live submission and billing remain with the operator's approved Fundlix execution path.
+
+For an already sealed v1 batch, `node src/cli-batch.mjs regrade "$batch"` creates a separate v2 score from the exact original `manifest.ready.json` and its reports. If the original manifest has a different basename, pass it as the last argument (for example `manifest.frozen.json`). It does not discover new captures, change the manifest, or overwrite v1 results.
+
 ## What the result means
 
 - [Casebook](examples/cases.json): give each case and rubric a version, list weighted criteria, and set a passing score. A criterion matches one of its accepted **whole lines** after Unicode, whitespace and case normalization.

@@ -30,7 +30,8 @@ async function loadBook(rubricVersion) {
   return { cases: doc.cases, sha256 };
 }
 
-export async function prepare(directory, prefix, originalRunId, rubricVersion = '1') {
+export async function prepare(directory, prefix, originalRunId, rubricVersion = '1', sourceType = 'operator-capture') {
+  require(['operator-capture', 'synthetic-fixture'].includes(sourceType), 'INVALID_SOURCE_TYPE');
   require(validPrefix(prefix) && (originalRunId === undefined || validRunId(originalRunId)), 'INVALID_RUN_ID');
   require(rubricVersion === '1' || originalRunId === undefined, 'V2_REQUIRES_NEW_RUNS');
   const book = await loadBook(rubricVersion);
@@ -47,21 +48,20 @@ export async function prepare(directory, prefix, originalRunId, rubricVersion = 
   await mkdir(join(directory, 'reports'), { mode: 0o700 });
   for (const [i, task] of tasks.entries()) await writeNew(join(directory, task.questionFile), book.cases[i].prompt);
   await writeNew(join(directory, 'tasks.json'), json({ casebookSha256: book.sha256, tasks }));
-  await writeNew(join(directory, 'manifest.json'), json({ schema, sourceType: 'operator-capture', cases: rows }));
+  await writeNew(join(directory, 'manifest.json'), json({ schema, sourceType, cases: rows }));
   return { tasks, casebookSha256: book.sha256 };
 }
 
-export async function seal(directory, outputName = 'manifest.ready.json') {
-  require(typeof outputName === 'string' && /^manifest\.[a-z0-9][a-z0-9-]{0,59}\.json$/.test(outputName),
-    'INVALID_OUTPUT_NAME');
+export async function collect(directory) {
   const { doc } = await readJson(join(directory, 'manifest.json'));
-  require(doc?.schema === schema && doc.sourceType === 'operator-capture' && Array.isArray(doc.cases),
+  require(doc?.schema === schema && ['operator-capture', 'synthetic-fixture'].includes(doc.sourceType) && Array.isArray(doc.cases),
     'INVALID_SUBMISSION_MANIFEST');
-  const { cases } = await loadBook(doc.cases[0]?.rubricVersion);
+  const version = doc.cases[0]?.rubricVersion;
+  const { cases, sha256: casebookSha256 } = await loadBook(version);
   require(doc.cases.length === cases.length, 'INVALID_SUBMISSION_MANIFEST');
   const unique = new Set();
   let captures = 0;
-  const rows = [];
+  const rows = [], reportHashes = [];
   for (const [i, row] of doc.cases.entries()) {
     const c = cases[i];
     require(row && Object.keys(row).length === 6 && row.caseId === c.id && row.caseVersion === c.version &&
@@ -71,17 +71,27 @@ export async function seal(directory, outputName = 'manifest.ready.json') {
     const {questionFile, reportFile} = paths(c.id);
     require(hash(await readFile(join(directory, questionFile))) === row.promptSha256, 'SUBMISSION_QUESTION_BYTES_CHANGED');
     try {
-      const { doc: report } = await readJson(join(directory, reportFile));
+      const { doc: report, sha256 } = await readJson(join(directory, reportFile));
       require(report?.runId === row.runId, 'REPORT_RUN_ID_MISMATCH');
       rows.push({ ...row, report: reportFile });
+      reportHashes.push(sha256);
       captures++;
     } catch (e) {
       if (e?.code !== 'ENOENT') throw e;
       rows.push(row);
+      reportHashes.push(null);
     }
   }
-  await writeNew(join(directory, outputName), json({ schema, sourceType: 'operator-capture', cases: rows }));
-  return { captures, total: rows.length, outputName };
+  return { manifest: { schema, sourceType: doc.sourceType, cases: rows }, captures, reportHashes,
+    casebookSha256, version, total: rows.length };
+}
+
+export async function seal(directory, outputName = 'manifest.ready.json') {
+  require(typeof outputName === 'string' && /^manifest\.[a-z0-9][a-z0-9-]{0,59}\.json$/.test(outputName),
+    'INVALID_OUTPUT_NAME');
+  const { manifest, captures, total } = await collect(directory);
+  await writeNew(join(directory, outputName), json(manifest));
+  return { captures, total, outputName };
 }
 
 async function main([command, directory, ...rest]) {

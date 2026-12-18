@@ -13,6 +13,24 @@ npm test
 
 输出为 `demo-output/result.json` 和 `demo-output/result.md`。自测可用 `node src/cli.mjs cases.json answers.json output-directory`。再次运行会替换指定目录中的两份报告。
 
+## 一条命令跑批次
+
+```sh
+npm run demo:batch
+```
+
+离线示例用内置合成 CLI 模拟十道 v2 题的 `run submit`、`run work`、`run report`，再对原始格式的报告评分。无需 Key、网络或数据库。即使全过，汇总也明确标为合成，真实模型调用为 0。再次运行复用原结果，不重发。
+
+已有真实 CLI 报告时，用 `prepare-v2` 创建的私有批次（既有 v1 批次也可）。将 Fundlix CLI 的原始 `run report` JSON 存到 `tasks.json` 指定的路径后，一条命令替代手工封存和评分：
+
+```sh
+node src/cli-batch.mjs score "$batch"
+```
+
+结果目录按本次文件内容命名，内有汇总、逐题分数、可读报告和来源记录。相同文件不会重写，补到新报告会另外留一版。失败和缺失仍在十题分母中，但不计分，分数低也不会重跑。此命令只读已回读内容，不提交任务、不读取密钥、不推测模型用量、不发版；有授权的真实调用和计费仍由原 Fundlix 执行入口负责。
+
+已有封存的 v1 批次，可用 `node src/cli-batch.mjs regrade "$batch"` 根据原 `manifest.ready.json` 和原报告另存 v2 分数。如果最初的文件名不同，最后追加原文件名（如 `manifest.frozen.json`）。它不扫描其他报告，不改清单，也不覆盖 v1 原结果。
+
 ## 怎么看结果
 
 - [题库](examples/cases.json)记录题目版本、评分规则版本、各项分值和通过线。每一项须匹配一条完整的参考行；匹配前统一 Unicode、空格和大小写。
