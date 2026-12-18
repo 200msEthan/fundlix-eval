@@ -1,0 +1,34 @@
+{
+  "schema": "fundlix-eval-advisory-judgments@1",
+  "sourceType": "synthetic-fixture",
+  "planSha256": "32be8b065d0d979db5de2be7e579701229796128e9521f546dd9ffed860ee6b4",
+  "items": [
+    {
+      "itemId": "case-a",
+      "verdict": "supported",
+      "reason": "Matches the recorded value.",
+      "evidenceIds": [
+        "filing-1"
+      ],
+      "providerRequestId": null
+    },
+    {
+      "itemId": "case-b",
+      "verdict": "supported",
+      "reason": "Mistook the order of the decimals.",
+      "evidenceIds": [
+        "filing-1"
+      ],
+      "providerRequestId": null
+    },
+    {
+      "itemId": "case-c",
+      "verdict": "indeterminate",
+      "reason": "Needs an independent reader.",
+      "evidenceIds": [
+        "filing-1"
+      ],
+      "providerRequestId": null
+    }
+  ]
+}

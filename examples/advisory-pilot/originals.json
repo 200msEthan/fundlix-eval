@@ -1,0 +1,46 @@
+{
+  "schema": "fundlix-eval-advisory-originals@1",
+  "sourceType": "synthetic-fixture",
+  "items": [
+    {
+      "itemId": "case-a",
+      "answer": "净值为 1.08 元。\n",
+      "sources": [
+        {
+          "sourceId": "filing-1",
+          "text": "虚构年报：净值为 1.08 元。\r\n"
+        }
+      ]
+    },
+    {
+      "itemId": "case-b",
+      "answer": "净值为 1.80 元。",
+      "sources": [
+        {
+          "sourceId": "filing-1",
+          "text": "虚构年报：净值为 1.08 元。\r\n"
+        }
+      ]
+    },
+    {
+      "itemId": "case-c",
+      "answer": "目前找不到证据。",
+      "sources": [
+        {
+          "sourceId": "filing-1",
+          "text": "虚构年报：净值为 1.08 元。\r\n"
+        }
+      ]
+    },
+    {
+      "itemId": "case-d",
+      "answer": null,
+      "sources": [
+        {
+          "sourceId": "filing-1",
+          "text": "虚构年报：净值为 1.08 元。\r\n"
+        }
+      ]
+    }
+  ]
+}
