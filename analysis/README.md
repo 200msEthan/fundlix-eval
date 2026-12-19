@@ -34,3 +34,14 @@ Terra 与 Astra 只有一道题严格判定不同。Terra 单双 Agent 的缺失
 - 本工具只处理已发布的 30 题数据。它检查来源类型、题序、控制项和计划摘要，无法用公开摘要独立验证服务器调用或原答。unverifiedControls 提示存在未记录或不可见的设置。未设定风险阈值、否决规则或样本量要求。
 
 [三模型](../pilot/results/MODELS.md) · [默认设置下的工作流](../pilot/results/ARCHITECTURE.md) · [早期配对](../pilot/results/README.md)
+
+## 离线查看逐题横评
+
+```sh
+out=$(mktemp -d)
+node analysis/view.mjs > "$out/comparison.html"
+node --test test/comparison-view.test.mjs
+printf '%s\n' "$out/comparison.html"
+```
+
+在浏览器中打开生成的单文件报告。可切换独立试验，筛选题型、分歧、未评分、未通过和弃权。顶部保留整批分母，逐题表显示当前筛选范围。页面只嵌入公开数据的判定、耗时、匿名题号和核验摘要，不读取本地采集目录。原答、人工评语和 Judge 记录都不进入页面。
