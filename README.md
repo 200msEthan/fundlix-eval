@@ -72,6 +72,8 @@ This is a **plan, not a run**. It does not start or switch a model, load credent
 - [Contribution guide](CONTRIBUTING.md): claim a task with `/claim`, wait for confirmation, then submit a PR with local test evidence. AI assistance is welcome.
 - [Starter board](https://github.com/hpoenixf/fundlix-eval/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): 30 contribution slots (9 easy/docs, 12 intermediate, 9 feature tasks). These tasks are separate from the planned 30 evaluation cases in [#4](https://github.com/hpoenixf/fundlix-eval/issues/4).
 
+[Compare the saved Fundlix and OpenCode results on 30 Luna questions](https://github.com/hpoenixf/fundlix-eval/blob/main/pilot/results/AGENTS-COMPARISON.md)
+
 ## FAQ
 
 **Does the demo call a model or need a key?** No. Real agent and judge runs use their authorized execution routes; the evidence tools here work on saved artifacts.
