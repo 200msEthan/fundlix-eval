@@ -12,7 +12,7 @@ const exact = (row, fields) =>
   Object.keys(row).length === fields.length &&
   fields.every((k) => Object.hasOwn(row, k));
 
-export function render(packet) {
+export function validatePacket(packet) {
   check(
     exact(packet, ['items', 'rubric']) &&
       text(packet.rubric) &&
@@ -35,7 +35,12 @@ export function render(packet) {
     );
     tickets.add(item.ticket);
   }
-  const json = JSON.stringify({ packetSha256: digest(packet), ...packet }).replaceAll(
+  return digest(packet);
+}
+
+export function render(packet) {
+  const packetSha256 = validatePacket(packet);
+  const json = JSON.stringify({ packetSha256, ...packet }).replaceAll(
     '<',
     '\\u003c'
   );

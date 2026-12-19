@@ -3,7 +3,7 @@ import { check, digest, hex } from '../pilot/freeze.mjs';
 import { readJson } from '../src/native-report-adapter.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
 
-const labels = ['supported', 'contradicted', 'unsupported', 'indeterminate'];
+export const labels = Object.freeze(['supported', 'contradicted', 'unsupported', 'indeterminate']);
 const identifier = (s) => typeof s === 'string' && /^[a-z0-9][a-z0-9._-]*$/i.test(s);
 const exact = (x, names) =>
   x &&
@@ -30,7 +30,7 @@ function rate(n, d) {
   };
 }
 
-function agreement(rows, a, b) {
+export function agreement(rows, a, b) {
   const matrix = Object.fromEntries(
     labels.map((x) => [x, Object.fromEntries(labels.map((y) => [y, 0]))])
   );
