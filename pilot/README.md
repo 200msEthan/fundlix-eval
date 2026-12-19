@@ -72,4 +72,4 @@ JS
 
 [The first live comparison](results/README.md) used the same pinned mini snapshot on both arms, with two independent Fundlix CLI projects for researcher and final answer. The native Child restriction above still applies. Keep direct answering as the default. The synthetic example is separate from these results.
 
-[Three-model comparison and offline checks](results/MODELS.md) · [Redacted per-task results](results/models.json)
+[Three-model comparison and offline checks](https://github.com/hpoenixf/fundlix-eval/blob/main/pilot/results/MODELS.md) · [Redacted per-task results](https://github.com/hpoenixf/fundlix-eval/blob/main/pilot/results/models.json)
