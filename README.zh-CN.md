@@ -46,9 +46,9 @@ console.log(toMarkdown(report));
 | 步骤 | 现在能做什么 |
 | --- | --- |
 | **1. 执行真实 Agent。** 先定题和评分规则，保存原答、Run ID。 | 在自己的系统运行，保存版本和原答。使用 Fundlix 时还可校验原生报告和提交清单。 |
-| **2. 确定性核验 + 外部模型评判。** 精确的条件用规则查；涉及语义和证据时，再看模型怎么判。 | 确定性评分已可用；导入真实模型的判定在[评判器校准任务](https://github.com/hpoenixf/fundlix-eval/issues/11)中推进，仓库还未提供在线 Judge。 |
-| **3. 人工复核。** 独立看同一份原答和证据；如有分歧，保留模型和人工各自的判定与理由。 | [规划中](https://github.com/hpoenixf/fundlix-eval/issues/11)。高风险和有分歧的题应复审；模型意见不直接决定能不能发版。 |
-| **4. 把错例留作回归。** 同份原答可以按新版规则重评分，也可以用同一组冻结题比较新旧 Agent。 | 冻结选题、配对和独立重评已可用；[公开题库](https://github.com/hpoenixf/fundlix-eval/issues/4)与[真实架构对照](https://github.com/hpoenixf/fundlix-eval/issues/5)分别推进。演示分数不当作真实成绩。 |
+| **2. 确定性核验 + 外部模型评判。** 精确的条件用规则查；涉及语义和证据时，再看模型怎么判。 | 用[离线核对工具](https://github.com/hpoenixf/fundlix-eval/blob/main/docs/advisory-judge-pilot.md)导入已保存的评判。评分器不调用模型。 |
+| **3. 人工复核。** 独立看同一份原答和证据；如有分歧，保留模型和人工各自的判定与理由。 | [盲审表单和校准报告](https://github.com/hpoenixf/fundlix-eval/blob/main/calibration/README.md)保留分歧，标记顺序变化导致的不稳定判定。公开样例使用模拟票，尚待真人独立验证。 |
+| **4. 把错例留作回归。** 同份原答可以按新版规则重评分，也可以用同一组冻结题比较新旧 Agent。 | 查看[冻结的 30 题](https://github.com/hpoenixf/fundlix-eval/blob/main/pilot/README.md)和[已发布的单、双 Agent 实测](https://github.com/hpoenixf/fundlix-eval/blob/main/pilot/results/README.md)。重评分与新采集分开记录。 |
 
 **保留证据。** 先绑定原题和规则，再执行。待处理、失败、缺失都留在分母，未计分写 `null`，不是零分。低分不自动重试，不覆盖历史快照，合成样例和真实回读不混算。红线独立于分数。摘要只校验字节一致，不能证明付费调用或供应商身份；是否通过看 `result.json` 的裁决，不看命令是否正常退出。
 

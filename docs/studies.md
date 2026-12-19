@@ -32,3 +32,18 @@ printf '%s\n' "$out/comparison.html"
 - **[#10 引用](../pilot/CITATIONS.md)**　合成样例把检索命中与逐条主张是否得到支持分开统计。尚不能据此推断真实检索质量。
 - **[#7 记忆](../memory/README.md)**　Fundlix 本地模拟传输已核对 10 组虚构场景进入工具输入的记录版本。真实模型如何使用记忆仍待测。
 - **[#12 配对统计](../analysis/README.md)**　可重算差值和缺失边界。公开摘要只能核对已公布的数字，无法独立认证原始请求。[#13 证据保管](../custody/README.md)已有合成验签示例，实测记录仍待独立验证。
+
+## 按任务复核公开结果
+
+以下命令在源码根目录执行，读取已发布的结果或使用虚构样例。不会重新调用模型。每一行都可以单独运行。
+
+| 任务 | 如何复核 | 验收时应看到什么 |
+|---|---|---|
+| [#4 冻结题集](../pilot/README.md) | `node --test test/finance-pilot.test.mjs` | 两次独立生成的题集字节一致，三类各 10 题，另有 3 道校准题。合成示例每侧保留失败、超时和缺失各 1 题。 |
+| [#5 工作流](../pilot/results/README.md) | `node --test test/phase-one-results.test.mjs` | 早期试验共 60 次计划。直接回答胜 2 题，双 Agent 胜 4 题，同判 19 题，缺 5 对。identity 正确弃权，margin 推导格式退步。保留直接回答为默认。 |
+| [#8 证据回读](../pilot/readback.mjs) | `node --test test/pilot-readback.test.mjs` | 重建每张题票的脱敏记录，拒绝版本、来源或原始证据变化。 |
+| [#9 规则](../rules/README.md) | `node --test test/observations.test.mjs` | 分别核验时点、金额、截断和工具行为。缺失观测保留 UNKNOWN。 |
+| [#10 引用](../pilot/CITATIONS.md) | `node --test test/citations.test.mjs` | 示例命中全部 5 个来源，9 条主张中只有 4 条得到支持。 |
+| [#11 评判校准](../calibration/README.md) | `node --test test/calibration.test.mjs test/reader-agreement.test.mjs` | 模拟留出集有 4 条已确认的高风险问题，3 条有稳定评判，其中 1 条被误放。真人校准仍需独立审阅者和预先封存的样本。 |
+| [#12 决策演练](../analysis/README.md) | `node --test test/decision.test.mjs` | 整体多过 10 题但高风险组退步时输出 BLOCK。策略只适用于演练。 |
+| [#13 保管设计](../custody/README.md) | `node --test test/custody.test.mjs` | 模拟签发者可核验 1 份记录，另有 5 组拒绝样例。真实供应商执行仍未认证。 |
