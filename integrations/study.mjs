@@ -1,0 +1,537 @@
+// Source-only operator for the public 30-task pilot. Nothing in L0 imports this module.
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual as same } from 'node:util';
+import { adaptManifest } from '../src/native-report-adapter.mjs';
+import { selectionJson } from '../src/frozen-selection.mjs';
+import { check, digest, hash, hex, plan, suite, suiteSha256 } from '../pilot/freeze.mjs';
+import { grade, compare } from '../pilot/report.mjs';
+import { unknown } from '../pilot/evidence.mjs';
+
+const routes = { luna: 'gpt-6-luna', terra: 'gpt-6.1-terra', astra: 'gpt-6.3-astra' };
+const save = (path, value) =>
+  writeFileSync(path, selectionJson(value), { flag: 'wx', mode: 0o600 });
+function bytes(path) {
+  check(realpathSync(path) === path, 'PATH_CHANGED');
+  return readFileSync(path);
+}
+const load = (path) => JSON.parse(bytes(path));
+const sha = (key) => typeof key === 'string' && /^[0-9a-f]{40}$/.test(key);
+const clean = { HOME: homedir(), PATH: process.env.PATH };
+function checkout(repo, commit) {
+  check(sha(commit) && realpathSync(repo) === repo, 'CHECKOUT');
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: repo, env: clean, encoding: 'utf8', stdio: 'pipe' }).trim();
+  check(
+    git('rev-parse', 'HEAD') === commit &&
+      !git('status', '--porcelain', '--untracked-files=normal'),
+    'CHECKOUT_CHANGED'
+  );
+}
+function cli(repo, args, key) {
+  const env = key ? { ...clean, ETF_OPENAI_API_KEY: key } : clean;
+  return JSON.parse(
+    execFileSync(process.execPath, ['src/research-cli.mjs', ...args], {
+      cwd: repo,
+      env,
+      encoding: 'utf8',
+      stdio: 'pipe',
+      maxBuffer: 4 * 1024 * 1024
+    })
+  );
+}
+
+export function schedule(roles) {
+  check(
+    Array.isArray(roles) &&
+      roles.length &&
+      roles.every((r) => typeof r === 'string' && Object.hasOwn(routes, r)) &&
+      new Set(roles).size === roles.length,
+    'MODELS'
+  );
+  const orders = roles.map((_, i) => [...roles.slice(i), ...roles.slice(0, i)]);
+  if (roles.length === 3) orders.push(...orders.slice().map((x) => x.slice().reverse()));
+  return suite.book.cases.map((_, i) => orders[i % orders.length].slice());
+}
+
+const config = (role) => ({
+  schemaVersion: 'research-project@1',
+  gateway: {
+    mode: 'live',
+    provider: 'openai-direct',
+    protocol: 'responses',
+    endpoint: 'https://api.openai.com/v1/responses',
+    model: routes[role],
+    apiKeyEnv: 'ETF_OPENAI_API_KEY'
+  },
+  openAIResponsesProfile: 'text-only-comparison@1',
+  capabilities: ['report']
+});
+const makePlan = (controls, role) =>
+  plan({
+    id: 'pilot-' + role,
+    agent: 'single',
+    model: 'openai/' + routes[role],
+    sourceType: 'operator-capture',
+    configSha256: digest(controls)
+  });
+const paths = (dir, role) => ({
+  project: join(dir, role),
+  input: join(dir, role + '.config.json'),
+  plan: join(dir, role + '.plan.json')
+});
+function freeze(path, repo, commit, roles) {
+  const order = schedule(roles);
+  checkout(repo, commit);
+  mkdirSync(path, { mode: 0o700 });
+  const dir = realpathSync(path);
+  const controls = {
+    schema: 'fundlix-study@1',
+    id: randomUUID(),
+    commit,
+    roles,
+    order,
+    suiteSha256
+  };
+  const projects = {};
+  let baseline;
+  for (const role of roles) {
+    const p = paths(dir, role);
+    save(p.input, config(role));
+    const result = cli(repo, ['project', 'init', '--project', p.project, '--config', p.input]);
+    const project = load(join(p.project, 'project.json'));
+    check(
+      same(project.config, result.config) &&
+        same(project.config.gateway, config(role).gateway) &&
+        project.config.openAIResponsesProfile === config(role).openAIResponsesProfile &&
+        same(project.config.capabilities, ['report']),
+      'PROFILE'
+    );
+    const common = structuredClone(project.config);
+    delete common.gateway.model;
+    baseline ??= common;
+    check(same(baseline, common), 'RUNTIME_DEFAULTS_DIFFER');
+    projects[role] = hash(bytes(join(p.project, 'project.json')));
+  }
+  controls.defaults = baseline;
+  for (const role of roles) save(paths(dir, role).plan, makePlan(controls, role));
+  for (const c of suite.book.cases)
+    writeFileSync(join(dir, c.id + '.txt'), c.prompt, { mode: 0o600, flag: 'wx' });
+  const lock = { controls, projects };
+  save(join(dir, 'study.json'), lock);
+  return { studySha256: digest(lock), planned: roles.length * suite.book.cases.length };
+}
+
+function openStudy(dir, pin) {
+  const lockPath = join(dir, 'study.json');
+  const lock = load(lockPath);
+  check(hex(pin) && digest(lock) === pin, 'WRONG_STUDY');
+  const { controls, projects } = lock;
+  check(
+    controls.schema === 'fundlix-study@1' &&
+      controls.suiteSha256 === suiteSha256 &&
+      same(controls.order, schedule(controls.roles)),
+    'STALE_SUITE'
+  );
+  const plans = {};
+  for (const role of controls.roles) plans[role] = makePlan(controls, role);
+  function verify() {
+    check(digest(load(lockPath)) === pin, 'STUDY_CHANGED');
+    for (const role of controls.roles) {
+      const p = paths(dir, role);
+      check(
+        hash(bytes(join(p.project, 'project.json'))) === projects[role] &&
+          same(load(p.input), config(role)) &&
+          same(load(p.plan), plans[role]),
+        'PROJECT_CHANGED'
+      );
+    }
+    for (const c of suite.book.cases)
+      check(hash(bytes(join(dir, c.id + '.txt'))) === hash(c.prompt), 'QUESTION_CHANGED');
+  }
+  verify();
+  const jobs = controls.order.flatMap((roles, i) =>
+    roles.map((role) => {
+      const ticket = plans[role].tickets[i];
+      const prefix = join(dir, role + '-' + ticket.caseId);
+      const file = (ext) => prefix + '.' + ext;
+      const { project } = paths(dir, role);
+      const question = join(dir, ticket.caseId + '.txt');
+      return { i, role, ticket, project, question, file };
+    })
+  );
+  return { dir, controls, plans, jobs, verify, pin };
+}
+
+function manifest(job) {
+  const { caseId, runId, caseVersion, rubricVersion, promptSha256 } = job.ticket;
+  return {
+    schema: 'fundlix-cli-report-manifest@1',
+    sourceType: 'operator-capture',
+    cases: [
+      {
+        caseId,
+        runId,
+        caseVersion,
+        rubricVersion,
+        promptSha256,
+        report: job.role + '-' + caseId + '.report.json'
+      }
+    ]
+  };
+}
+function verifyTask(job) {
+  const { project, ticket } = job;
+  const task = load(join(project, 'tasks', ticket.runId + '.json')).definition;
+  const record = load(join(project, 'project.json'));
+  check(
+    task.runId === ticket.runId &&
+      task.projectId === record.projectId &&
+      same(task.config, record.config) &&
+      hash(task.question) === ticket.promptSha256 &&
+      task.sourceManifestSha256 === null,
+    'TASK_CHANGED'
+  );
+}
+
+async function original(job) {
+  const { file, ticket } = job;
+  const { answerJson, provenanceJson } = await adaptManifest(file('manifest'));
+  const provenance = JSON.parse(provenanceJson);
+  check(provenance.manifestSha256 === digest(manifest(job)), 'MANIFEST_CHANGED');
+  const source = provenance.records[0],
+    answer = JSON.parse(answerJson).answers[0];
+  check(
+    source.runId === ticket.runId && source.promptSha256 === ticket.promptSha256,
+    'WRONG_REPORT'
+  );
+  return { source, answer };
+}
+
+function attempt(job, answer, latencyMs) {
+  const { caseId, runId } = job.ticket;
+  const value = answer?.status === 'completed' ? answer.answer : null;
+  return {
+    caseId,
+    runId,
+    status: value === null ? 'failed' : 'completed',
+    answer: value,
+    answerSha256: value === null ? null : hash(value),
+    latencyMs,
+    costMicrosUsd: null,
+    costEvidence: 'unknown',
+    handling: null
+  };
+}
+function envelope(plan, attempts, observed = unknown) {
+  return {
+    schema: 'fundlix-pilot-evidence@1',
+    planSha256: digest(plan),
+    attempts,
+    observed,
+    unknownReason: 'unavailable'
+  };
+}
+function score(study, job, row) {
+  const p = study.plans[job.role];
+  return grade(p, envelope(p, [row])).report.rows[job.i];
+}
+
+function marker(study, job) {
+  return { studySha256: study.pin, runId: job.ticket.runId };
+}
+function checkMarkers(study, job) {
+  const { file } = job;
+  const id = marker(study, job);
+  const submitted = existsSync(file('submitted')),
+    started = existsSync(file('work'));
+  check(
+    same(load(file('reserved')), id) && same(load(file('manifest')), manifest(job)),
+    'RESERVATION_CHANGED'
+  );
+  if (submitted) check(same(load(file('submitted')), id), 'SUBMISSION_CHANGED');
+  if (started) check(submitted && same(load(file('work')), id), 'WORK_CHANGED');
+  return { submitted, started };
+}
+
+async function snapshot(study, job) {
+  const { file } = job;
+  const present = existsSync(file('reserved'));
+  const saved = existsSync(file('score'));
+  if (!present) {
+    check(
+      !['manifest', 'work', 'submitted', 'report.json', 'score', 'usage', 'rejected'].some((k) =>
+        existsSync(file(k))
+      ),
+      'ORPHAN'
+    );
+    return null;
+  }
+  const { submitted, started } = checkMarkers(study, job);
+  if (submitted) verifyTask(job);
+  if (existsSync(file('rejected'))) {
+    check(
+      started && !saved && same(load(file('rejected')), marker(study, job)),
+      'REJECTION_CHANGED'
+    );
+    return { submitted, row: attempt(job, null, null), pending: false };
+  }
+  if (!saved) return { submitted, row: null, pending: true };
+  const stored = load(file('score'));
+  const captured = existsSync(file('report.json')) ? await original(job) : null;
+  check(captured && started, 'REPORT_WITHOUT_WORK');
+  const row = attempt(job, captured?.answer, stored.result.latencyMs);
+  const usage = existsSync(file('usage')) ? load(file('usage')) : null;
+  check(
+    same(stored, {
+      ...marker(study, job),
+      submitted,
+      started,
+      source: captured?.source ?? null,
+      result: score(study, job, row),
+      usageSha256: usage ? digest(usage) : null
+    }),
+    'SNAPSHOT_CHANGED'
+  );
+  return { submitted, row, pending: false, usage };
+}
+
+function telemetry(work, role) {
+  const list = work?.usageDiagnostics;
+  if (!list?.length) return null;
+  check(Array.isArray(list) && list.length === 1, 'WIRE_MISMATCH');
+  const d = list[0].comparison;
+  check(
+    d?.model === routes[role] &&
+      d.reasoningSha256 === null &&
+      d.toolsSha256 === hash('[]') &&
+      hex(d.systemSha256) &&
+      hex(d.requestWithoutModelSha256),
+    'WIRE_MISMATCH'
+  );
+  const count = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : null);
+  return {
+    requestSha256: d.requestWithoutModelSha256,
+    systemSha256: d.systemSha256,
+    input: count(list[0].normalized?.input),
+    output: count(list[0].normalized?.output),
+    cached: count(d.cachedInputTokens)
+  };
+}
+
+async function collect(study, job, repo, recover, key) {
+  const { file, question, project, ticket, role } = job;
+  const id = marker(study, job);
+  const validate = () => {
+    checkout(repo, study.controls.commit);
+    study.verify();
+  };
+  const run = (action, extra = [], secret) =>
+    cli(repo, ['run', action, '--project', project, '--run', ticket.runId, ...extra], secret);
+  validate();
+  const start = Date.now();
+  if (!recover) {
+    check(typeof key === 'string' && key.trim() === key && key.length, 'CLI_API_KEY_ENV_REQUIRED');
+    save(file('reserved'), id);
+    save(file('manifest'), manifest(job));
+    const receipt = run('submit', [
+      '--question',
+      question,
+      '--manifest',
+      'none',
+      '--approve-provider',
+      '--approve-data',
+      '--approve-cost'
+    ]);
+    check(receipt.runId === ticket.runId, 'SUBMIT_MISMATCH');
+    save(file('submitted'), id);
+    validate();
+    verifyTask(job);
+    check(!existsSync(file('report.json')) && !existsSync(file('score')), 'PREEXISTING_CAPTURE');
+    save(file('work'), id);
+    let work;
+    try {
+      work = run('work', ['--usage-diagnostics'], key);
+    } catch {
+      /* Same-Run readback only. */
+    }
+    let usage;
+    try {
+      usage = telemetry(work, role);
+    } catch (error) {
+      save(file('rejected'), id);
+      throw error;
+    }
+    if (usage) save(file('usage'), usage);
+  }
+  const { submitted, started } = checkMarkers(study, job);
+  check(started, 'NO_WORK_TO_RECOVER');
+  verifyTask(job);
+  check(!existsSync(file('rejected')), 'REJECTED_CAPTURE');
+  if (!existsSync(file('report.json'))) {
+    const report = run('report');
+    if (report.runId !== ticket.runId) {
+      save(file('rejected'), id);
+      throw Error('WRONG_REPORT');
+    }
+    if (!['completed', 'cancelled', 'failed'].includes(report.status))
+      return { role, caseId: ticket.caseId, status: 'pending' };
+    save(file('report.json'), report);
+  }
+  let captured;
+  try {
+    captured = await original(job);
+  } catch (error) {
+    save(file('rejected'), id);
+    throw error;
+  }
+  const { answer, source } = captured;
+  const row = attempt(job, answer, recover ? null : Date.now() - start);
+  const result = score(study, job, row);
+  const usage = existsSync(file('usage')) ? load(file('usage')) : null;
+  validate();
+  verifyTask(job);
+  save(file('score'), {
+    ...id,
+    submitted,
+    started,
+    source,
+    result,
+    usageSha256: usage ? digest(usage) : null
+  });
+  return { role, caseId: ticket.caseId, status: result.status, verdict: result.verdict };
+}
+
+async function summarize(study) {
+  const { plans, controls, jobs } = study;
+  const rows = {},
+    bodies = new Map(),
+    arms = {},
+    counts = {},
+    diagnostics = {};
+  for (const role of controls.roles) {
+    rows[role] = [];
+    diagnostics[role] = [];
+  }
+  const snapshots = [];
+  for (const job of jobs) {
+    const snap = await snapshot(study, job);
+    snapshots.push(snap);
+    if (!snap) continue;
+    rows[job.role].push(snap);
+    if (snap.usage) {
+      const { requestSha256 } = snap.usage;
+      check(!bodies.has(job.i) || bodies.get(job.i) === requestSha256, 'REQUEST_MISMATCH');
+      bodies.set(job.i, requestSha256);
+      diagnostics[job.role].push(snap.usage);
+    }
+  }
+  study.verify();
+  for (const role of controls.roles) {
+    const records = rows[role],
+      p = plans[role],
+      facts = diagnostics[role];
+    const complete = records.filter((r) => r.row?.status === 'completed');
+    const observed = { ...unknown };
+    if (complete.length && complete.every((r) => r.usage)) {
+      const systems = new Set(complete.map((r) => r.usage.systemSha256));
+      check(systems.size === 1, 'SYSTEM_DRIFT');
+      Object.assign(observed, {
+        providerSha256: hash(config(role).gateway.provider),
+        modelRevisionSha256: hash(routes[role]),
+        toolsSha256: hash('[]'),
+        systemPromptSha256: [...systems][0]
+      });
+    }
+    arms[role] = envelope(
+      p,
+      records.flatMap((s) => (s.row ? [s.row] : [])),
+      observed
+    );
+    const report = grade(p, arms[role]).report;
+    counts[role] = {
+      planned: p.tickets.length,
+      submitted: records.filter((r) => r.submitted).length,
+      retrieved: report.summary.completed,
+      passed: report.summary.passed,
+      pending: records.filter((r) => r.pending).length,
+      observedRequests: facts.length
+    };
+  }
+  return { snapshots, counts, arms };
+}
+
+export async function main([mode, path, ...args], emit = () => {}) {
+  check(
+    path &&
+      ['freeze', 'status', 'first', 'next', 'rest', 'recover', 'report', 'pair'].includes(mode),
+    'USAGE'
+  );
+  if (mode === 'freeze') {
+    const [repo, commit, ...roles] = args;
+    check(repo && sha(commit), 'USAGE');
+    return freeze(resolve(path), realpathSync(repo), commit, roles);
+  }
+  const [pin, ...tail] = args;
+  const study = openStudy(realpathSync(path), pin);
+  const { controls, plans, jobs } = study;
+  const { snapshots, counts, arms } = await summarize(study);
+  if (mode === 'status') {
+    check(!tail.length, 'USAGE');
+    return counts;
+  }
+  if (mode === 'report' || mode === 'pair') {
+    check(
+      tail.length === (mode === 'pair' ? 2 : 1) &&
+        tail.every((role) => controls.roles.includes(role)),
+      'USAGE'
+    );
+    const [a, b] = tail;
+    return mode === 'report'
+      ? grade(plans[a], arms[a]).report
+      : compare(plans[a], arms[a], plans[b], arms[b]);
+  }
+  const recover = mode === 'recover';
+  check(tail.length === (recover ? 1 : 2) && (recover || tail[1] === '--live'), 'USAGE');
+  const repo = realpathSync(tail[0]);
+  const first = jobs.filter((j) => j.i === 0);
+  if (mode === 'rest')
+    check(
+      first.every((_, i) => snapshots[i]),
+      'FIRST_NOT_STARTED'
+    );
+  const next = jobs.findIndex((_, n) => !snapshots[n]);
+  for (const [n, job] of jobs.entries()) {
+    const s = snapshots[n];
+    if (
+      recover
+        ? !s?.pending || !existsSync(job.file('work'))
+        : s || (mode === 'first' && job.i !== 0) || (mode === 'next' && n !== next)
+    )
+      continue;
+    const event = await collect(
+      study,
+      job,
+      repo,
+      recover,
+      recover ? undefined : process.env.ETF_OPENAI_API_KEY
+    );
+    emit(event);
+    if (event.status === 'pending' && !recover) break;
+  }
+  return (await summarize(study)).counts;
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const output = await main(process.argv.slice(2), (row) => console.error(JSON.stringify(row)));
+    process.stdout.write(selectionJson(output));
+  } catch (error) {
+    // CLI exceptions may contain child stderr, arguments or private reports.
+    console.error(/^[A-Z_]+$/.test(error?.message) ? error.message : 'STUDY_COMMAND_FAILED');
+    process.exitCode = 2;
+  }
+}
