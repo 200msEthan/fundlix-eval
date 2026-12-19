@@ -158,3 +158,34 @@ one immutable file per original fingerprint, casebook and evaluator version in
 observer, not a hosted API, a stage deployment, an online judge or human review.
 
 Each scan checks question bytes, rubric, task list and Run bindings. A different valid batch returns BATCH_CHANGED. Inspect the files and restart observation for the new batch. Saved scores are checked against a fresh evaluation of each original. A mismatch leaves the file intact and marks that row INVALID_SAVED_SCORE.
+
+## Optional Agent comparisons
+
+Eval installs offline without Magpie. Replay saved collectCandidate captures with
+`fundlix-eval agents compare BOOK SELECTION MATRIX CAPTURE...`. Run `agents doctor` to
+inspect local state without network access. On first use, `agents compare` offers to
+install [Magpie CLI 0.1.6782](https://github.com/yetone/magpie/releases/tag/v0.1.6782)
+for macOS, Linux or Windows on x64 or arm64. Enter declines. Explicit `agents enable`
+downloads and checks the size, SHA-256 and version under `~/.fundlix-eval/agents`.
+Each run checks the digest again and uses a temporary loopback gateway with updates,
+account discovery and keychain access disabled. Use `agents disable` to retain the
+cache or `agents uninstall` to remove the dedicated version. Uninstall and enable again
+if integrity checks fail.
+
+For new answers, freeze a selection, declare one exact OpenAI model across agents and
+supply FUNDLIX_EVAL_OPENAI_KEY through a secret manager. Example for two agents and five cases:
+
+```sh
+fundlix-eval agents compare --live book.json selection.json matrix.json adapters.json 10
+```
+
+The last argument must equal cases × candidates. Live calls require separate interactive
+consent. Limit costs upstream. A request count cannot bound currency or undo dispatched calls.
+Map candidate IDs to trusted Node scripts relative to the working directory, for example
+`{"alpha":"./alpha.mjs","beta":"./beta.mjs"}`. Implement each Agent's entry point in
+its script. Each gets one JSON question on stdin and OPENAI_BASE_URL, a temporary
+OPENAI_API_KEY and EVAL_MODEL in its environment. Submit one non-streaming Responses
+request without tools per question and print only answer text within 90 seconds.
+Adapters run with your user privileges. A separate home is not a security sandbox.
+Failed or unconfirmed calls and model mismatches remain unscored. The report uses
+declared agent identities and omits raw answers.

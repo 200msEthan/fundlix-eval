@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const [command = 'offline', ...args] = process.argv.slice(2);
 const routes = new Map([
   ['offline', 'cli'], ['--example', 'cli'], ['questions', 'cli'],
-  ['candidate', 'candidate'], ['pilot', 'pilot'],
+  ['agents', 'agents'], ['candidate', 'candidate'], ['pilot', 'pilot'],
   ['demo', 'score-fundlix'], ['score', 'score-fundlix'],
   ['evaluate', 'cli'], ['batch', 'cli-batch'],
   ...['prepare', 'prepare-v2', 'prepare-frozen', 'seal'].map(name => [name, 'prepare-cli-smoke'])
@@ -22,6 +22,10 @@ fundlix-eval pilot plan CANDIDATE.json
 fundlix-eval pilot questions PLAN.json
 fundlix-eval pilot report PLAN.json EVIDENCE.json
 fundlix-eval pilot pair LEFT_PLAN.json LEFT_EVIDENCE.json RIGHT_PLAN.json RIGHT_EVIDENCE.json
+
+Optional Agent comparison (disabled by default):
+fundlix-eval agents enable|doctor|compare|disable|uninstall
+fundlix-eval agents --help
 
 Optional Fundlix integration:
 fundlix-eval demo
