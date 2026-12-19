@@ -45,3 +45,46 @@ printf '%s\n' "$out/comparison.html"
 ```
 
 在浏览器中打开生成的单文件报告。可切换独立试验，筛选题型、分歧、未评分、未通过和弃权。顶部保留整批分母，逐题表显示当前筛选范围。页面只嵌入公开数据的判定、耗时、匿名题号和核验摘要，不读取本地采集目录。原答、人工评语和 Judge 记录都不进入页面。
+
+## 用合成数据演练可选决策（[#12](https://github.com/hpoenixf/fundlix-eval/issues/12)）
+
+```sh
+out=$(mktemp -d)
+for scenario in gain regression missing tie; do
+  for side in single multi; do
+    node analysis/decision-example.mjs "$scenario" "$side" > "$out/$side.json"
+  done
+  node analysis/decision.mjs "$out/single.json" "$out/multi.json" > "$out/$scenario.json"
+  node -e 'const r=require(process.argv[1]); console.log(r.decision, r.reasons)' "$out/$scenario.json"
+done
+node --test test/decision.test.mjs
+```
+
+| 演练 | 结果 | 依据 |
+|---|---|---|
+| gain | PASS | 30 对全由候选胜出，两项置信下界均达标 |
+| regression | BLOCK | 总通过数从 10 增至 20，但 gap 组从 10 降至 0 |
+| missing | INCONCLUSIVE | 有 3 对未配齐，超过上限 |
+| tie | INCONCLUSIVE | 全部打平，仍不足以证明总体提升和高风险非劣 |
+
+示例生成器通过原有评分器构造两份报告。决策命令只读两份 fundlix-pilot-report@1，按冻结顺序从逐题记录重算统计，忽略输入汇总。只接受指定的 synthetic-fixture 计划和合成来源声明。摘要可用于复核输入，无法认证记录真实性或证明策略冻结时间。文件不可读或 JSON 无效时退出码为 2。正常退出只表示生成报告，请读取 decision 和 reasons。演练不授权发布，也不改变 CI、历史评分、其他规则的否决权或实际运行设置。
+
+### 事先固定的演练规则
+
+[策略源码](decision.mjs)固定基线、候选、题集、主指标和判定顺序，报告保留策略及两份输入的摘要。阈值仅用于演练。正式研究需在采集前另行登记策略和版本。总体用全部 30 题，高风险组选取要求正确弃答的 10 道 gap 题。每题取候选严格通过指示值减去基线值。
+
+1. 报告不兼容、逐题证据无效、超过一对未配齐或高风险完整配对不足 9 对时，返回 INCONCLUSIVE。
+2. 对缺失项遍历可能结果的上下界见 rightMinusLeft.bounds。即使按最有利补全，总体仍退步或高风险仍下降超过 5 个百分点，就触发固定题集否决 BLOCK。
+3. simultaneous95 将上述区间两端各拓宽 `sqrt(2 log(4/0.05) / n)`，截在 [-1,1]。假设各题独立，按题内配对差的取值范围应用 Hoeffding 界，再对总体和高风险两项做 Bonferroni 校正。只有总体下界大于 0 且高风险下界至少为 −0.05 时才给 PASS，其余为 INCONCLUSIVE。两组重叠不要求组间独立。人工构造的极端样例只验证计算。若多题共享同一事件产生相关性，需要按独立事件重新设计抽样和区间。
+
+精确 McNemar 检验和分歧对胜率仅作描述。耗时和费用按各自已观测数量解释，缺失费用保留 null。
+
+### 下一轮如何估算样本量
+
+假设独立、无缺失，预先给定预期配对差 d、分歧概率 q 和判定下界 m。单题差的方差为 q − d²。结合上述半径和单侧 Cantelli 界，为每项留 10% 未达标概率，取严格大于下式的最小整数作为保守规划值（d > m，|d| ≤ q ≤ 1）。
+
+```text
+((sqrt(2 log(80)) + 3 sqrt(q − d²)) / (d − m))²
+```
+
+总体假设 d=0.10、q=0.30、m=0，需 2094 对。高风险假设 d=0、q=0.10、m=−0.05，需 6113 对高风险样本。两项同时满足才有至少 80% 的联合把握。保持三组等额时总共至少 18339 对。这是保守示例，当前程序只支持冻结的 30 题。将来重复测量需单独批准预算、事先固定 k 次，按同题全部通过计算 pass^k，禁止按结果重试。
