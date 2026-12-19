@@ -62,7 +62,7 @@ node bin/fundlix-eval.mjs batch matrix examples/native/v1.4-cli-cases-v2.json \
   selection.json examples/native/agent-model-matrix.json --markdown
 ```
 
-去掉 `--markdown` 可查看 JSON，包括题组指纹和每个候选的 `runPrefix`。将各自的前缀和同一份 `selection.json` 交给上面的 `prepare-frozen`，每个候选准备一次。示例用 2 个 Agent、2 个模型测同样的 5 道题，共计划 20 份原答；4 组只改变一个因素，另外 2 组同时换了 Agent 和模型，不用来归因。每份原答保存一次，就可用于多组对照。
+去掉 `--markdown` 可查看 JSON，包括题组指纹和每个候选的 `runPrefix`。将各自的前缀和同一份 `selection.json` 交给 `prepare-frozen`，每个候选准备一次。示例用 2 个 Agent、2 个模型测同样的 5 道题，共计划 20 份原答；4 组只改变一个因素，另外 2 组同时换了 Agent 和模型，不用来归因。每份原答保存一次，就可用于多组对照。
 
 这是**实验计划，不是真实运行**。命令不会发题、切模型、读取凭据，也不证明运行条件实际没有变化。拿结果做判断前，请核对实际模型、提示词、工具权限和资料时点，再对题组与评分口径一致的原答用 `pair`。
 

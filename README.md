@@ -54,7 +54,7 @@ Replace the example callback with `({ prompt }) => myAgent(prompt)` returning te
 
 ## Plan comparisons across Agents and models
 
-Freeze one question set with the command above, then create a [matrix configuration](examples/native/agent-model-matrix.json). Give each candidate a unique ID, an Agent ID and a provider-qualified model ID. Reuse the selected questions for every candidate:
+Freeze one question set, then create a [matrix configuration](examples/native/agent-model-matrix.json). Give each candidate a unique ID, an Agent ID and a provider-qualified model ID. Reuse the selected questions for every candidate:
 
 ```sh
 node bin/fundlix-eval.mjs batch freeze examples/native/v1.4-cli-cases-v2.json examples/native/frozen-strata.json matrix-demo > selection.json
