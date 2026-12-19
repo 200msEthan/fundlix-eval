@@ -4,6 +4,8 @@
 
 **Evaluate any agent, script or human response with your own cases.** Eval checks accepted lines and forbidden phrases and produces per-case JSON and Markdown. Standalone use requires only Node.js 22+. No Fundlix checkout, runtime, database, account, model key or third-party dependency is required.
 
+[Fundlix 2.0 regression bank](docs/roadmap-2.0.md) · 64 Chinese exact-answer cases, 8 human-review scenarios and a reproducible ten-case selection. Use this checkout for the new fixtures.
+
 ## Try it offline
 
 Install the standalone version and run `npx fundlix-eval`. In the checkout examples below, you can replace `node bin/fundlix-eval.mjs` with `npx fundlix-eval`.
