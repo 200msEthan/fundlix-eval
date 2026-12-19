@@ -2,31 +2,50 @@
 
 [简体中文](README.zh-CN.md) · [CLI guide](docs/cli.md) · [Contribute](CONTRIBUTING.md) · [Roadmap](https://github.com/hpoenixf/fundlix-eval/issues/14)
 
-**Fundlix Eval helps you answer a practical question: when a financial research agent gives a plausible answer, can you check what it got right, what it missed, and which evidence it used?** Today it scores saved [Fundlix](https://github.com/hpoenixf/fundlix) CLI reports or plain answers with explicit rules. The next layer adds a real model judge and human review over those same originals.
+**Evaluate any agent, script or human response with your own cases.** Eval checks accepted lines and forbidden phrases and produces per-case JSON and Markdown. Standalone use requires only Node.js 22+. No Fundlix checkout, runtime, database, account, model key or third-party dependency is required.
 
-## Try it in 60 seconds
+## Try it offline
 
-From this checkout, with Node.js 22 or newer. Nothing to install:
+Install the standalone version and run `npx fundlix-eval`. In the checkout examples below, you can replace `node bin/fundlix-eval.mjs` with `npx fundlix-eval`.
 
 ```sh
-npm run demo:fundlix
+npm install @fundlix/eval@0.4.0
+npx fundlix-eval
 ```
 
-The included report is fictional. This excerpt comes from running the command:
-
-```text
-Cases: 1 · Pass: 1 · Fail: 0 · Blocked: 0 · Unscored: 0
-Execution: **completed** · Verdict: **pass** · Points: 1/1 · Threshold: 1
-Source: Synthetic CLI report fixture. No model was called. Usage: unknown.
+```sh
+node bin/fundlix-eval.mjs
+node bin/fundlix-eval.mjs --example cases > cases.json
+node bin/fundlix-eval.mjs --example answers > answers.json
+node bin/fundlix-eval.mjs questions cases.json > questions.json
+node bin/fundlix-eval.mjs evaluate cases.json answers.json reports
 ```
 
-Try `npm run demo:batch` for the ten-case synthetic flow, or `npm test` for the repository's tests. To score reports from real runs, use the [native report guide](docs/cli.md#score-a-fundlix-cli-report).
+The six synthetic cases include one pass, one failure to meet the rubric, one veto and three unscored cases (failed, pending, missing). Open `reports/result.md` for details. After editing the casebook, regenerate `questions.json` and share only that file with the respondent. Keep the original text and version fields as in the answers example, then score into a fresh directory.
+
+## Connect an agent
+
+```js
+import { readFileSync, writeFileSync } from 'node:fs';
+import { runEvaluation, toMarkdown } from '@fundlix/eval/core';
+
+const book = JSON.parse(readFileSync('cases.json', 'utf8'));
+const { answers, report } = await runEvaluation(book, ({ caseId }) =>
+  caseId === 'seed-bank' ? 'Shortage: 12 tokens' : 'Unknown'
+);
+writeFileSync('saved.json', JSON.stringify(answers), { flag: 'wx', mode: 0o600 });
+console.log(toMarkdown(report));
+```
+
+Replace the example callback with `({ prompt }) => myAgent(prompt)` returning text or a promise. Your application controls credentials, timeouts and spending. To replay saved answers, call `evaluate(book, answers)` without running the agent again. [Contract and failures](docs/cli.md) · [Finance pilot](pilot/README.md) · [Model and architecture studies](https://github.com/hpoenixf/fundlix-eval/blob/main/docs/studies.md)
+
+**Optional Fundlix integration** supports native CLI reports, batches and candidates. Try `npm run demo:fundlix` or `npm run demo:batch` offline. See the [native report guide](docs/cli.md#score-a-fundlix-cli-report).
 
 ## How a real evaluation works
 
 | Step | Available today / planned |
 | --- | --- |
-| **1. Run the real agent.** Freeze cases and rubrics; save the original answer and its Run ID. | Fundlix runs separately. Eval can already ingest saved CLI reports and check their binding to the submission manifest. |
+| **1. Run the real agent.** Freeze cases and rubrics; save the original answer and its Run ID. | Run in your own system and retain versioned answers. The optional Fundlix adapter also checks reports against the submission manifest. |
 | **2. Check rules and ask a model judge.** Use deterministic checks for exact contracts and a separate judge for evidence and meaning. | Exact-rule scoring is available today. Importing verdicts from a real model judge is part of [the calibration work](https://github.com/hpoenixf/fundlix-eval/issues/11); this repo does not yet run an online judge. |
 | **3. Have a human decide.** Review the same answer and evidence independently; keep both judgments and their reasons when they differ. | [Planned](https://github.com/hpoenixf/fundlix-eval/issues/11). Review high-risk cases and disagreements explicitly. A model judgment is not a release decision. |
 | **4. Turn failures into regression cases.** Review what changed, then rescore the same evidence or compare a new candidate on the same frozen set. | Frozen selection, pairing, and separate regrades already work. The [public benchmark](https://github.com/hpoenixf/fundlix-eval/issues/4) and [real architecture comparison](https://github.com/hpoenixf/fundlix-eval/issues/5) are tracked separately. The demo scores are not benchmark results. |
@@ -48,3 +67,7 @@ Try `npm run demo:batch` for the ten-case synthetic flow, or `npm test` for the 
 **Can I share a report?** Share synthetic fixtures or approved, redacted aggregates. Keep original captures, credentials and private data out of GitHub.
 
 [MIT License](LICENSE)
+
+### Optional live candidate check
+
+[Freeze a Fundlix candidate and score each same-Run answer](docs/candidate.md) with the installed CLI (Node 24+ for Fundlix). Run `npx fundlix-eval candidate status "$repo" --example` for an existing example batch. Only `first`, `next` and `all` can send prompts to the configured provider. The local release check is opt-in.

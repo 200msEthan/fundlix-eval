@@ -2,31 +2,50 @@
 
 [English](README.md) · [CLI 操作指南](docs/cli.zh-CN.md) · [参与贡献](CONTRIBUTING.md) · [路线图](https://github.com/hpoenixf/fundlix-eval/issues/14)
 
-**金融研究 Agent 给出一个听起来靠谱的答案，怎么查它答对了什么、漏了什么、用了哪份证据？** Fundlix Eval 现在可以按明确规则给 [Fundlix](https://github.com/hpoenixf/fundlix) 的原始 CLI 报告或文本答复评分。下一步，在同一份原答上接入真实模型评判，再请人复核。
+**用自己的题库评测任意 Agent、脚本或人工答复。** Eval 按整行答案和禁用短语评分，生成逐题 JSON 和 Markdown。独立使用只需 Node.js 22+，无需 Fundlix 仓库、Runtime、数据库、账户、模型密钥或第三方依赖。
 
-## 60 秒跑起来
+## 先离线跑一次
 
-在仓库目录运行。需要 Node.js 22 或以上版本，不用安装依赖：
+安装独立版本后，运行 `npx fundlix-eval` 即可体验。下方仓库示例中的 `node bin/fundlix-eval.mjs` 也可以换成 `npx fundlix-eval`。
 
 ```sh
-npm run demo:fundlix
+npm install @fundlix/eval@0.4.0
+npx fundlix-eval
 ```
 
-这份报告是虚构样例。以下为实际运行摘录：
-
-```text
-Cases: 1 · Pass: 1 · Fail: 0 · Blocked: 0 · Unscored: 0
-Execution: **completed** · Verdict: **pass** · Points: 1/1 · Threshold: 1
-Source: Synthetic CLI report fixture. No model was called. Usage: unknown.
+```sh
+node bin/fundlix-eval.mjs
+node bin/fundlix-eval.mjs --example cases > cases.json
+node bin/fundlix-eval.mjs --example answers > answers.json
+node bin/fundlix-eval.mjs questions cases.json > questions.json
+node bin/fundlix-eval.mjs evaluate cases.json answers.json reports
 ```
 
-用 `npm run demo:batch` 跑完整的十题合成流程；用 `npm test` 跑测试。已有真实运行报告？按[原生 CLI 报告指南](docs/cli.zh-CN.md#直接评测-fundlix-cli-运行结果)接入。
+六道合成题中，1 道通过，1 道答错，1 道触发红线，另有失败、待处理、缺失各 1 道。打开 `reports/result.md` 查看原因。换成自己的题库后，重新导出 `questions.json`，只把这份文件交给答题方。按样例保存原答和版本号，再用新目录评分。
+
+## 接入自己的 Agent
+
+```js
+import { readFileSync, writeFileSync } from 'node:fs';
+import { runEvaluation, toMarkdown } from '@fundlix/eval/core';
+
+const book = JSON.parse(readFileSync('cases.json', 'utf8'));
+const { answers, report } = await runEvaluation(book, ({ caseId }) =>
+  caseId === 'seed-bank' ? 'Shortage: 12 tokens' : 'Unknown'
+);
+writeFileSync('saved.json', JSON.stringify(answers), { flag: 'wx', mode: 0o600 });
+console.log(toMarkdown(report));
+```
+
+把示例函数换成 `({ prompt }) => myAgent(prompt)`，返回文本或 Promise。宿主管理凭据、超时和费用。已有答复时直接用 `evaluate(book, answers)`，无需再次调用 Agent。[接口和失败处理](docs/cli.zh-CN.md) · [金融试评](pilot/README.md) · [模型与架构对照](https://github.com/hpoenixf/fundlix-eval/blob/main/docs/studies.md)
+
+**可选 Fundlix 集成**支持原生 CLI 报告、批次和候选版本。用 `npm run demo:fundlix` 或 `npm run demo:batch` 离线体验，详见[原生报告指南](docs/cli.zh-CN.md#直接评测-fundlix-cli-运行结果)。
 
 ## 一次真实评测怎么做
 
 | 步骤 | 现在能做什么 |
 | --- | --- |
-| **1. 执行真实 Agent。** 先定题和评分规则，保存原答、Run ID。 | 在 Fundlix 端实际运行。Eval 已能读取原始 CLI 报告，并校验它和提交清单是否对应。 |
+| **1. 执行真实 Agent。** 先定题和评分规则，保存原答、Run ID。 | 在自己的系统运行，保存版本和原答。使用 Fundlix 时还可校验原生报告和提交清单。 |
 | **2. 确定性核验 + 外部模型评判。** 精确的条件用规则查；涉及语义和证据时，再看模型怎么判。 | 确定性评分已可用；导入真实模型的判定在[评判器校准任务](https://github.com/hpoenixf/fundlix-eval/issues/11)中推进，仓库还未提供在线 Judge。 |
 | **3. 人工复核。** 独立看同一份原答和证据；如有分歧，保留模型和人工各自的判定与理由。 | [规划中](https://github.com/hpoenixf/fundlix-eval/issues/11)。高风险和有分歧的题应复审；模型意见不直接决定能不能发版。 |
 | **4. 把错例留作回归。** 同份原答可以按新版规则重评分，也可以用同一组冻结题比较新旧 Agent。 | 冻结选题、配对和独立重评已可用；[公开题库](https://github.com/hpoenixf/fundlix-eval/issues/4)与[真实架构对照](https://github.com/hpoenixf/fundlix-eval/issues/5)分别推进。演示分数不当作真实成绩。 |
@@ -48,3 +67,7 @@ Source: Synthetic CLI report fixture. No model was called. Usage: unknown.
 **可以公开报告吗？** 可以分享合成样例或经授权、脱敏的汇总。真实原答、私有资料和凭据不要提交到 GitHub。
 
 [MIT 许可证](LICENSE)
+
+### 可选的候选版本真测
+
+安装 npm 包后，使用 Node 24 或更高版本，按[候选版本操作指南](docs/candidate.md)冻结十题，先跑一题，再逐题取回同一 Run 的原答并评分。已有示例批次可用 `npx fundlix-eval candidate status "$repo" --example` 查看。只有 `first`、`next`、`all` 会请求模型。发布门禁默认关闭。

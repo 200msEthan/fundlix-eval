@@ -2,6 +2,17 @@
 
 [项目首页](../README.zh-CN.md) · [English](cli.md)
 
+## 独立使用
+
+从仓库运行 `npm pack --ignore-scripts`，在消费项目中执行 `npm install /绝对路径/生成的包.tgz`。在仓库内也可直接用 `node bin/fundlix-eval.mjs` 代替下文的 `npx fundlix-eval`。
+
+- **准备题库**。用 `npx fundlix-eval --example cases` 导出题库，编辑题面或规则时分别递增题目或规则版本。每份输入文件最多 2 MiB，题库含 1 到 200 题。
+- **交给答题方**。运行 `npx fundlix-eval questions cases.json` 或调用 `questions(book)`。两者都先校验整份题库，只返回含 `caseId`、`caseVersion`、`rubricVersion`、`prompt` 的数组。题库和参考答案由评测方保管。
+- **收回答复**。用 `npx fundlix-eval --example answers` 查看格式。保留三个标识字段，移除 prompt，填写 status。completed 需要 answer，failed 需要 reason，pending 不加其他字段。缺行记 missing。重复、未知或版本不符会拒绝整批。
+- **离线重评**。运行 `npx fundlix-eval evaluate cases.json answers.json NEW_DIR`。结果只含评分及命中规则，另行保管原答。版本匹配不证明内容来源，请保留原题库。
+
+`@fundlix/eval/core` 提供纯评分和可选的 `runEvaluation(book, answer)`。后者在调用前复制题库，逐题串行调用一次，无自动重试。回调抛错或 Promise 拒绝时，记录通用失败原因并继续。返回空白、非文本或超过 50,000 个 UTF-16 码元的内容会中止整批。回调由宿主负责取消和超时，可能产生费用。返回的 `answers` 和 `report` 只在内存中，长任务请在宿主侧逐题保存。根入口兼容原 API，仅调用 `scoreFundlix` 时加载原生适配器。
+
 ## 运行
 
 需要 Node.js 22 或以上版本，无需安装依赖：

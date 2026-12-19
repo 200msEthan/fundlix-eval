@@ -1,0 +1,54 @@
+// Stand-in for subprocess contract tests. No network or external SDK.
+import {readFileSync as read, writeFileSync as save, mkdirSync as mkdir, existsSync, appendFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+const args=process.argv.slice(2);
+const get=k=>args[args.indexOf('--'+k)+1];
+const project=get('project'),id=get('run'),op=args[1];
+const local=name=>join(project,name);
+const json=file=>JSON.parse(read(file));
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const output=x=>console.log(JSON.stringify(x));
+if(op!=='work')assert.equal(process.env.ETF_OPENAI_API_KEY,undefined);
+if(op==='init'){
+ const config=json(get('config'));
+ assert(!('limits' in config || 'maxOutputTokens' in config.gateway));
+ mkdir(project);
+ mkdir(local('tasks'));
+ const p={projectId:'fixture',config};
+ save(local('project.json'),JSON.stringify(p));
+ output(p);
+}else{
+ const {projectId,config}=json(local('project.json'));
+ const path=local('tasks/'+id+'.json');
+ const behavior=existsSync(local('behavior'))?read(local('behavior'),'utf8'):'pass';
+ if(op==='submit'){
+  const question=read(get('question'),'utf8');
+  const definition={projectId,config,question,runId:id,sourceManifestSha256:null};
+  save(path,JSON.stringify({definition}),{flag:'wx'});
+  output({runId:behavior==='bad-submit'?'another':id});
+ }else if(op==='work'){
+  assert.equal(process.env.ETF_OPENAI_API_KEY,'test-only-credential');
+  appendFileSync(local('calls'),id+'\n');
+  if(behavior==='lost'){console.error('not-for-parent');process.exit(1);}
+  output({usageDiagnostics:[{normalized:{input:300,output:10},comparison:{
+    model:behavior==='mismatch'?'another':config.gateway.model,
+    toolsSha256:sha('[]'),systemSha256:sha('[]'),reasoningSha256:null,
+    requestWithoutModelSha256:sha(json(path).definition.question),cachedInputTokens:0
+  }}]});
+ }else if(op==='report'){
+  if(behavior==='unavailable'){console.error('not-for-parent');process.exit(1);}
+  const r=json('original.json');
+  r.runId=behavior==='wrong-run'?'other':id;
+  Object.assign(r.publication.receipt,{runId:id,rootId:id});
+  const text=behavior==='fail'?'0 USDm | FY2025 | A':'107 USDm | FY2025 | A。';
+  Object.assign(r.answer,{text,sha256:sha(text),bytes:Buffer.byteLength(text)});
+  r.publication.content.text=text;
+  if(behavior==='missing')r.status='active';
+  if(behavior==='failed')r.status='failed';
+  if(behavior==='unknown'){r.status='failed';r.code='MODEL_OUTCOME_UNKNOWN';}
+  if(behavior==='invalid')r.answer.sha256=sha('changed');
+  output(r);
+ }else throw Error();
+}

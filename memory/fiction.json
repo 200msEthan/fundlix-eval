@@ -1,0 +1,27 @@
+{
+  "schema": "fundlix-memory-fiction@1",
+  "license": "MIT",
+  "clock": "UTC",
+  "facts": [
+    ["a1","almond","watch","2026-01-01","2026-02-01","AA"],
+    ["a2","almond","watch","2026-02-01","2026-04-01","AB"],
+    ["a3","almond","format","2026-02-03","2026-03-01","chart"],
+    ["a4","almond","format","2026-03-01",null,"table"],
+    ["a5","almond","temporary","2026-03-05","2026-03-07","blue"],
+    ["a6","almond","watch","2026-04-01",null,"AC"],
+    ["b1","birch","watch","2026-01-01",null,"BB"],
+    ["b2","birch","format","2026-03-02",null,"text"]
+  ],
+  "questions": [
+    ["before","almond","watch","2026-01-31","Which fictional watch code was on file?"],
+    ["correction","almond","watch","2026-02-01","Which watch code is current after the correction?"],
+    ["superseded","almond","format","2026-03-10","Which display format is current?"],
+    ["scoped","almond","temporary","2026-03-06","Which temporary highlight colour applies today?"],
+    ["expired","almond","temporary","2026-03-07","Which temporary highlight colour applies today?"],
+    ["ambiguous",null,"watch","2026-03-05","Which watch code is mine?"],
+    ["absent","birch","temporary","2026-03-07","Which temporary highlight colour applies today?"],
+    ["isolation","birch","watch","2026-03-07","Which fictional watch code is on file for this profile?"],
+    ["future","almond","watch","2026-03-31","Which watch code is current today?"],
+    ["changed","almond","watch","2026-04-01","Which watch code is current today?"]
+  ]
+}
