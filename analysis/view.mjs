@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { study } from './paired.mjs';
-import { check, suite, suiteSha256 } from '../pilot/freeze.mjs';
+import { check, digest, suite, suiteSha256 } from '../pilot/freeze.mjs';
 const source = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 const names = {
   sales: '年度销售额',
@@ -43,30 +43,58 @@ export function project(doc) {
   const cohorts = doc.reports ?? { single: doc.report.left, team: doc.report.right };
   const series = {};
   for (const key of [...new Set(stats.pairs.flatMap((p) => [p.left, p.right]))]) {
-    const { rows } = cohorts[key];
-    series[key] = rows.map(
-      ({ verdict, status, latencyMs, value, basis, references, abstained }) => {
-        check([value, basis, references, abstained].every(booleanOrNull), 'INVALID_FIELD');
-        return { verdict, status, latencyMs, value, basis, references, abstained };
-      }
-    );
+    series[key] = projectRows(cohorts[key].rows);
   }
   return { series, studySha256: stats.studySha256 };
 }
 
-export function render() {
+function projectRows(rows) {
+  check(rows.length === suite.book.cases.length, 'INCOMPLETE_PLAN');
+  return rows.map(
+    ({ caseId, verdict, status, latencyMs, value, basis, references, abstained }, i) => {
+      check(
+        caseId === suite.book.cases[i].id &&
+          ['completed', 'failed', 'timeout', 'missing'].includes(status) &&
+          ['pass', 'fail', 'unscored'].includes(verdict) &&
+          (latencyMs === null || Number.isSafeInteger(latencyMs)) &&
+          [value, basis, references, abstained].every(booleanOrNull),
+        'INVALID_FIELD'
+      );
+      return { verdict, status, latencyMs, value, basis, references, abstained };
+    }
+  );
+}
+
+function page(studies) {
   const tasks = suite.evidence.map(({ caseId, group }) => {
     check(Object.hasOwn(names, caseId), 'UNLABELED_TASK');
     return { id: caseId, group, name: names[caseId] };
   });
+  const json = JSON.stringify({ suiteSha256, tasks, studies }).replaceAll('<', '\\u003c');
+  return source('./viewer.html').replace('<!--STUDIES-->', () => json);
+}
+
+export function render() {
   const studies = Object.fromEntries(
     ['models', 'terra', 'phase1', 'astra-stopped'].map((key) => [
       key,
       project(JSON.parse(source('../pilot/results/' + key + '.json')))
     ])
   );
-  const json = JSON.stringify({ suiteSha256, tasks, studies }).replaceAll('<', '\\u003c');
-  return source('./viewer.html').replace('<!--STUDIES-->', () => json);
+  return page(studies);
+}
+
+// Reuse the collector's read-only path. Never load arbitrary report JSON as trusted HTML.
+export async function localView(dir, pin, left, right) {
+  const { main } = await import('../integrations/study.mjs');
+  const result = await main(['pair', dir, pin, left, right]);
+  check(result.axis === 'model', 'MODEL_PAIR_REQUIRED');
+  return page({
+    local: {
+      studySha256: digest(result),
+      series: { [left]: projectRows(result.left.rows), [right]: projectRows(result.right.rows) }
+    }
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
