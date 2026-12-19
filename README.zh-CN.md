@@ -67,3 +67,7 @@ Source: Synthetic CLI report fixture. No model was called. Usage: unknown.
 **可以公开报告吗？** 可以分享合成样例或经授权、脱敏的汇总。真实原答、私有资料和凭据不要提交到 GitHub。
 
 [MIT 许可证](LICENSE)
+
+### 可选的候选版本真测
+
+安装 npm 包后，使用 Node 24 或更高版本，按[候选版本操作指南](docs/candidate.md)冻结十题，先跑一题，再逐题取回同一 Run 的原答并评分。已有示例批次可用 `npx fundlix-eval candidate status "$repo" --example` 查看。只有 `first`、`next`、`all` 会请求模型。发布门禁默认关闭。

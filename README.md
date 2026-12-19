@@ -67,3 +67,7 @@ Try `npm run demo:batch` for the ten-case synthetic flow, or `npm test` for the 
 **Can I share a report?** Share synthetic fixtures or approved, redacted aggregates. Keep original captures, credentials and private data out of GitHub.
 
 [MIT License](LICENSE)
+
+### Optional live candidate check
+
+[Freeze a Fundlix candidate and score each same-Run answer](docs/candidate.md) with the installed CLI (Node 24+ for Fundlix). Run `npx fundlix-eval candidate status "$repo" --example` for an existing example batch. Only `first`, `next` and `all` can send prompts to the configured provider. The local release check is opt-in.
