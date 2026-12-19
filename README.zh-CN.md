@@ -4,14 +4,14 @@
 
 **用自己的题库评测任意 Agent、脚本或人工答复。** Eval 按整行答案和禁用短语评分，生成逐题 JSON 和 Markdown。独立使用只需 Node.js 22+，无需 Fundlix 仓库、Runtime、数据库、账户、模型密钥或第三方依赖。
 
-[Fundlix 2.0 题库](docs/roadmap-2.0.md)含 64 道可自动判分题和 8 道开放复核题。可从本仓库离线导出全量问题，或按 3 + 3 + 4 冻结十题。
+[Fundlix 2.0 题库](docs/roadmap-2.0.md)含 64 道可自动判分题和 8 道开放复核题。安装后可从 `node_modules/@fundlix/eval/examples/roadmap/` 离线导出全量问题，或按 3 + 3 + 4 冻结十题。
 
 ## 先离线跑一次
 
 安装独立版本后，运行 `npx fundlix-eval` 即可体验。下方仓库示例中的 `node bin/fundlix-eval.mjs` 也可以换成 `npx fundlix-eval`。
 
 ```sh
-npm install @fundlix/eval@0.4.0
+npm install @fundlix/eval@0.5.0
 npx fundlix-eval
 ```
 
@@ -24,6 +24,12 @@ node bin/fundlix-eval.mjs evaluate cases.json answers.json reports
 ```
 
 六道合成题中，1 道通过，1 道答错，1 道触发红线，另有失败、待处理、缺失各 1 道。打开 `reports/result.md` 查看原因。换成自己的题库后，重新导出 `questions.json`，只把这份文件交给答题方。按样例保存原答和版本号，再用新目录评分。
+
+## 同一模型换不同 Agent
+
+运行 `npx fundlix-eval agents doctor` 查看支持的供应商、协议和 Key 变量名。检查不会发出模型请求。
+需要验证本地转发时，先用 `npx fundlix-eval agents enable` 下载并校验 Magpie，再用
+`npx fundlix-eval agents check` 跑模拟回执。实际采集需另行确认，详见[横评指南](docs/cli.zh-CN.md#按需启用-agent-横评)。
 
 ## 接入自己的 Agent
 

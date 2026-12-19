@@ -10,6 +10,7 @@ import { runComparison } from './agents-run.mjs';
 
 const usage = `fundlix-eval agents enable|disable|uninstall
 fundlix-eval agents doctor [--provider-env]
+fundlix-eval agents check [PROVIDER]   (local fixtures, requires enabled Magpie)
 fundlix-eval agents compare BOOK SELECTION MATRIX CAPTURE...   (offline)
 fundlix-eval agents compare --live BOOK SELECTION MATRIX ADAPTERS MAX_CALLS [--provider-env]
 Live runs need trusted local Node adapters, a provider key and separate confirmation.
@@ -32,6 +33,12 @@ export async function agents([command, ...args], ask = confirm) {
     return compareCandidates(book, selection, config, captures);
   }
   const pin = installation();
+  if (command === 'check') {
+    if (args.length > 1) throw Error('USAGE');
+    if (!status(pin).enabled) throw Error('AGENTS_DISABLED: fundlix-eval agents enable');
+    const { checkProtocols } = await import('./agents-check.mjs');
+    return checkProtocols(pin, args[0]);
+  }
   const standardDoctor = command === 'doctor' && args.length === 1 && args[0] === '--provider-env';
   const doctor = () => {
     const providers = providerStatus(process.env, standardDoctor);

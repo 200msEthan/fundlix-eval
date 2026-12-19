@@ -24,7 +24,7 @@ fundlix-eval pilot report PLAN.json EVIDENCE.json
 fundlix-eval pilot pair LEFT_PLAN.json LEFT_EVIDENCE.json RIGHT_PLAN.json RIGHT_EVIDENCE.json
 
 Optional Agent comparison (disabled by default):
-fundlix-eval agents enable|doctor|compare|disable|uninstall
+fundlix-eval agents enable|doctor|check|compare|disable|uninstall
 fundlix-eval agents --help
 
 Optional Fundlix integration:
