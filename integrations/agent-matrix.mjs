@@ -30,7 +30,8 @@ export async function collectCandidate(book, selection, config, id, sourceType, 
   );
   check(['synthetic-fixture', 'operator-capture'].includes(sourceType), 'INVALID_SOURCE');
   const { answers } = await runEvaluation(selected, answer);
-  return { schema: captureSchema, planSha256, id, sourceType, answers };
+  const record = { schema: captureSchema, planSha256, id, sourceType, answers };
+  return { ...record, captureSha256: hash(record) };
 }
 
 export function compareCandidates(book, selection, config, captures) {
@@ -50,6 +51,8 @@ export function compareCandidates(book, selection, config, captures) {
         (sourceType === null || c.sourceType === sourceType),
       'INVALID_SOURCE'
     );
+    const { captureSha256, ...record } = c;
+    check(hash(record) === captureSha256, 'CAPTURE_CHANGED');
     sourceType = c.sourceType;
     check(c.answers?.schema === empty.schema, 'INVALID_ANSWERS');
     byId.set(c.id, c.answers);

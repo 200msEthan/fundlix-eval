@@ -25,8 +25,10 @@ test('score each saved candidate once and retain missing candidates and failures
     if (calls++ === 0) throw Error('private provider failure');
     return cases[calls - 1].rubric.criteria[0].acceptedLines[0] + '。';
   });
-  const right = await collect('opencode-small', () => 'private wrong answer');
-  right.answers.answers.pop();
+  const right = await collect('opencode-small', (q) => {
+    if (q.caseId === cases.at(-1).id) throw Error('no response');
+    return 'private wrong answer';
+  });
   const report = compare(right, left);
   assert.equal(calls, 5);
   assert.equal(report.plannedResultSlots, 20);
@@ -66,6 +68,11 @@ test('reject changed plans and mixed evidence, never dispatch unknown candidates
   const a = await collect('fundlix-small', () => 'answer');
   const b = await collect('opencode-small', () => 'answer');
   assert.throws(() => compare(a, a), /DUPLICATE_CAPTURE/);
+  assert.throws(() => compare({ ...a, id: b.id }), /CAPTURE_CHANGED/);
+  assert.throws(() => compare({ ...a, sourceType: 'operator-capture' }), /CAPTURE_CHANGED/);
+  const incomplete = structuredClone(a);
+  incomplete.answers.answers.pop();
+  assert.throws(() => compare(incomplete), /CAPTURE_CHANGED/);
   assert.throws(() => compare(a, { ...b, sourceType: 'operator-capture' }), /INVALID_SOURCE/);
   assert.throws(() => compare({ ...a, planSha256: '0'.repeat(64) }), /BINDING/);
   const changed = structuredClone(config);
