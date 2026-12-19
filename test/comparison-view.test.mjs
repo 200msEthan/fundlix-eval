@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { project, render } from '../analysis/view.mjs';
+import { suiteSha256 } from '../pilot/freeze.mjs';
+
+const load = (key) =>
+  JSON.parse(readFileSync(new URL('../pilot/results/' + key + '.json', import.meta.url)));
+test('offline report is deterministic, separates all four populations and counts actual misses', () => {
+  const html = render();
+  assert.equal(render(), html);
+  const data = JSON.parse(html.match(/id="data">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(data.suiteSha256, suiteSha256);
+  assert.equal(data.tasks.length, 30);
+  const { studies } = data;
+  const passes = (key) =>
+    Object.values(studies[key].series).map(
+      (rows) => rows.filter((x) => x.verdict === 'pass').length
+    );
+  assert.deepEqual(passes('models'), [15, 27, 28]);
+  assert.deepEqual(passes('terra'), [24, 25]);
+  assert.deepEqual(passes('phase1'), [8, 10]);
+  assert.deepEqual(passes('astra-stopped'), [9, 8]);
+  for (const [key, missing] of [
+    ['models', 0],
+    ['terra', 2],
+    ['phase1', 5],
+    ['astra-stopped', 22]
+  ]) {
+    const series = Object.values(studies[key].series);
+    assert.equal(
+      data.tasks.filter((_, i) => series.some((rows) => rows[i].verdict === 'unscored')).length,
+      missing
+    );
+  }
+  assert.doesNotMatch(
+    html,
+    /<script src|fetch\(|innerHTML|localStorage|https?:\/\/|sk-proj-|\/Users\//i
+  );
+});
+test('projection drops private fields, rejects changed row types and mixed experiments', () => {
+  const source = load('terra');
+  const row = source.report.left.rows[0];
+  row.answer = 'private content';
+  row.runId = 'sensitive identifier';
+  source.controlsCopy = { trace: 'not for export' };
+  assert.doesNotMatch(
+    JSON.stringify(project(source)),
+    /private content|sensitive identifier|not for export/
+  );
+  row.abstained = '<script>';
+  assert.throws(() => project(source), /INVALID_FIELD/);
+  source.report.left = load('phase1').report.left;
+  assert.throws(() => project(source), /COHORT_BINDING/);
+});
