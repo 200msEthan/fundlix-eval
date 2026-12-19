@@ -104,6 +104,34 @@ function responses(document, cases) {
   return rows;
 }
 
+export function questions(casesDocument) {
+  return [...casebook(casesDocument).values()].map(({ id, version, rubric, prompt }) =>
+    ({ caseId: id, caseVersion: version, rubricVersion: rubric.version, prompt }));
+}
+
+export async function runEvaluation(casesDocument, answer) {
+  if (typeof answer !== 'function') throw new TypeError('expected an answer callback');
+  // Validate the entire snapshot before invoking any potentially billable callback.
+  const book = structuredClone(casesDocument);
+  const answers = { schema: 'fundlix-eval-answers@1', answers: [] };
+  for (const question of questions(book)) {
+    const { caseId, caseVersion, rubricVersion } = question;
+    const binding = { caseId, caseVersion, rubricVersion };
+    let text;
+    try {
+      text = await answer(question);
+    } catch {
+      // Provider errors can contain credentials. Never copy them into reports.
+      answers.answers.push({ ...binding, status: 'failed', reason: 'Answer callback failed' });
+      continue;
+    }
+    // A broken adapter should stop the run before dispatching more questions.
+    string(text, caseId + ' answer', 50_000);
+    answers.answers.push({ ...binding, status: 'completed', answer: text });
+  }
+  return { answers, report: evaluate(book, answers) };
+}
+
 export function evaluate(casesDocument, answersDocument) {
   const cases = casebook(casesDocument);
   const answers = responses(answersDocument, cases);
