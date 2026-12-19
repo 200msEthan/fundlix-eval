@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { adapterEnv, authorized, confirmed, liveRoute, payload } from './agents-providers.mjs';
 import { isolated, status, version } from './agents-install.mjs';
 import { collectCandidate, compareCandidates } from '../integrations/agent-matrix.mjs';
 
@@ -17,29 +18,29 @@ async function listen(server) {
 }
 
 // Enforce a physical request budget even if an adapter or gateway retries.
-export function guard(token, model, send) {
+export function guard(token, model, send, protocol = 'responses') {
   let slot, calls = 0;
   const server = createServer(async (req, res) => {
     const current = slot;
     try {
-      if (!current || current.used || req.method !== 'POST' || req.url !== '/v1/responses' ||
-          req.headers.authorization !== 'Bearer ' + token) return res.writeHead(403).end();
+      if (!current || current.used || !authorized(req, protocol, model, token)) return res.writeHead(403).end();
       let raw = '';
       req.setEncoding('utf8');
       for await (const chunk of req) {
         raw += chunk;
         if (raw.length > 1000000) throw Error('TOO_LARGE');
       }
-      const body = JSON.parse(raw);
-      if (current !== slot || current.used || body.model !== model || body.stream ||
-          body.tools?.length || body.background || body.previous_response_id || body.conversation)
-        return res.writeHead(400).end();
+      const body = payload(JSON.parse(raw), protocol, model);
+      if (current !== slot || current.used || !body) return res.writeHead(400).end();
       current.used = true;
       calls++;
-      const result = await send({ ...body, store: false });
-      if (result.model !== model || result.status !== 'completed') throw Error('MODEL_UNCONFIRMED');
+      const result = await send(body);
+      if (!confirmed(result, protocol, model)) throw Error('MODEL_UNCONFIRMED');
       current.confirmed = true;
-      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result));
+      // Pinned Magpie consumes Gemini over SSE. Emit one verified event from one JSON call.
+      if (protocol === 'gemini')
+        res.writeHead(200, { 'content-type': 'text/event-stream' }).end('data: ' + JSON.stringify(result) + '\n\n');
+      else res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result));
     } catch {
       res.writeHead(502).end();
     }
@@ -54,11 +55,11 @@ export function guard(token, model, send) {
   } };
 }
 
-function adapter(script, home, baseURL, key, model, question, signal) {
+function adapter(script, home, clientEnv, question, signal) {
   return new Promise((resolve, reject) => {
     const child = execFile(process.execPath, [script], {
       signal, cwd: home, timeout: 90000, killSignal: 'SIGKILL', maxBuffer: 200000,
-      env: { ...isolated(home), OPENAI_BASE_URL: baseURL, OPENAI_API_KEY: key, EVAL_MODEL: model }
+      env: { ...isolated(home), ...clientEnv }
     }, (error, stdout) => error ? reject(error) : resolve(stdout));
     child.stdin.on('error', reject);
     child.stdin.end(JSON.stringify(question) + '\n');
@@ -67,17 +68,15 @@ function adapter(script, home, baseURL, key, model, question, signal) {
 
 export async function runComparison(pin, book, selection, config, scripts, send) {
   if (!status(pin).enabled) throw Error('AGENTS_DISABLED');
-  const model = config.candidates[0].model;
-  if (!model.startsWith('openai/') || config.candidates.some(c => c.model !== model))
-    throw Error('ONE_OPENAI_MODEL_REQUIRED');
+  const { provider, protocol, model } = liveRoute(config.candidates);
   const root = mkdtempSync(join(tmpdir(), 'eval-agents-'));
   const token = randomUUID();
   const controller = new AbortController();
-  const relay = guard(token, model.slice(7), body => {
+  const relay = guard(token, model, body => {
     controller.signal.throwIfAborted();
     if (!existsSync(pin.marker)) throw Error('AGENTS_DISABLED');
     return send(body, controller.signal);
-  });
+  }, protocol);
   let child;
   const stop = () => controller.abort();
   process.on('SIGTERM', stop);
@@ -97,8 +96,8 @@ export async function runComparison(pin, book, selection, config, scripts, send)
     const save = (name, data) => writeFileSync(join(dir, name), JSON.stringify(data), { mode: 0o600 });
     save('settings.json', { noAutoUpdate: true, noAccountDiscovery: true, localKey: true });
     save('providers.json', { providers: [{ id: 'evalonly', name: 'evalonly', key: token,
-      responses: 'http://' + upstream + '/v1', models: [model.slice(7)] }] });
-    const route = 'evalonly/' + model.slice(7);
+      [protocol]: 'http://' + upstream + (['chat', 'responses'].includes(protocol) ? '/v1' : ''), models: [model] }] });
+    const route = 'evalonly/' + model;
     const keys = new Map();
     for (const { id } of config.candidates) {
       const result = execFileSync(pin.file, ['gateway-key', 'issue', '--ttl', '1h', '--name', id,
@@ -125,12 +124,13 @@ export async function runComparison(pin, book, selection, config, scripts, send)
       captures.push(await collectCandidate(book, selection, config, id, 'operator-capture', question => {
         controller.signal.throwIfAborted();
         const home = mkdtempSync(join(root, 'client-'));
-        return relay.answer(() => adapter(scripts[id], home, baseURL, keys.get(id), route, question, controller.signal));
+        const client = adapterEnv(protocol, 'http://' + addr, keys.get(id), route);
+        return relay.answer(() => adapter(scripts[id], home, client, question, controller.signal));
       }));
     }
     controller.signal.throwIfAborted();
     return { ...compareCandidates(book, selection, config, captures), magpieVersion: version,
-      upstreamCalls: relay.calls() };
+      provider, protocol, upstreamCalls: relay.calls() };
   } finally {
     clearInterval(watcher);
     process.off('SIGTERM', stop);

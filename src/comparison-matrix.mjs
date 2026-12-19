@@ -6,8 +6,14 @@ const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const shape = (x, keys) => object(x) && Object.keys(x).length === keys.length &&
   keys.every(k => Object.hasOwn(x, k));
 const slug = x => typeof x === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(x);
-const modelId = x => typeof x === 'string' && /^[a-z0-9][a-z0-9.-]{0,31}\/[a-z0-9][a-z0-9._-]{0,95}$/.test(x) &&
-  !/\/(?:auto|default|latest)$/.test(x);
+export function modelId(x) {
+  if (typeof x !== 'string') return false;
+  const [provider, ...parts] = x.split('/');
+  const depth = ['openrouter', 'siliconflow', 'groq'].includes(provider) ? 2 : 1;
+  return /^[a-z0-9][a-z0-9.-]{0,31}$/.test(provider) && parts.length >= 1 && parts.length <= depth &&
+    parts.every(part => /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(part) &&
+      !/^(?:auto|default|latest)$/i.test(part));
+}
 const compare = (x, y) => x < y ? -1 : x > y ? 1 : 0;
 const require = (ok, code) => { if (!ok) throw Error(code); };
 

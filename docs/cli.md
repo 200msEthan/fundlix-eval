@@ -172,20 +172,49 @@ account discovery and keychain access disabled. Use `agents disable` to retain t
 cache or `agents uninstall` to remove the dedicated version. Uninstall and enable again
 if integrity checks fail.
 
-For new answers, freeze a selection, declare one exact OpenAI model across agents and
-supply FUNDLIX_EVAL_OPENAI_KEY through a secret manager. Example for two agents and five cases:
+Freeze a selection first. Every candidate must specify the same case-sensitive
+`provider/model`, including the prefix. Use the exact model ID returned upstream.
+OpenRouter, SiliconFlow and Groq also accept `provider/organization/model`.
+
+| Prefix | Protocol | Dedicated environment variable | With --provider-env |
+|---|---|---|---|
+| openai | Responses | FUNDLIX_EVAL_OPENAI_KEY | OPENAI_API_KEY |
+| openai-chat | Chat Completions | FUNDLIX_EVAL_OPENAI_KEY | OPENAI_API_KEY |
+| anthropic | Messages | FUNDLIX_EVAL_ANTHROPIC_KEY | ANTHROPIC_API_KEY |
+| gemini | generateContent | FUNDLIX_EVAL_GEMINI_KEY | GEMINI_API_KEY |
+| deepseek, mistral, groq, xai, moonshot, dashscope, zhipu, openrouter, siliconflow | Chat Completions | FUNDLIX_EVAL_PREFIX_KEY | PREFIX_API_KEY |
+
+Replace PREFIX with the uppercase provider name, e.g. FUNDLIX_EVAL_DEEPSEEK_KEY.
+Moonshot, DashScope and SiliconFlow use China endpoints. Inspect fixed destinations,
+variable names and local presence with `agents doctor` or `agents doctor --provider-env`.
+Neither verifies credentials online. Inject secrets through a secret manager. Keys and
+URLs cannot be supplied in the matrix. The two modes never fall back to one another.
+
+For five questions and two agents, run the following command. Append `--provider-env`
+to use the standard provider variable instead of the dedicated one.
 
 ```sh
 fundlix-eval agents compare --live book.json selection.json matrix.json adapters.json 10
 ```
 
-The last argument must equal cases × candidates. Live calls require separate interactive
+The number must equal cases × candidates. Live calls require separate interactive
 consent. Limit costs upstream. A request count cannot bound currency or undo dispatched calls.
 Map candidate IDs to trusted Node scripts relative to the working directory, for example
-`{"alpha":"./alpha.mjs","beta":"./beta.mjs"}`. Implement each Agent's entry point in
-its script. Each gets one JSON question on stdin and OPENAI_BASE_URL, a temporary
-OPENAI_API_KEY and EVAL_MODEL in its environment. Submit one non-streaming Responses
-request without tools per question and print only answer text within 90 seconds.
-Adapters run with your user privileges. A separate home is not a security sandbox.
-Failed or unconfirmed calls and model mismatches remain unscored. The report uses
-declared agent identities and omits raw answers.
+`{"alpha":"./alpha.mjs","beta":"./beta.mjs"}`. Each receives one JSON question on stdin
+(caseId, caseVersion, rubricVersion, prompt), EVAL_MODEL, EVAL_PROTOCOL and local credentials:
+
+- responses and chat use OPENAI_BASE_URL and OPENAI_API_KEY even for other chat providers.
+- anthropic uses ANTHROPIC_BASE_URL and ANTHROPIC_API_KEY.
+- gemini uses GOOGLE_GEMINI_BASE_URL and GEMINI_API_KEY. Eval wraps one verified
+  non-streaming upstream reply as a single event for Magpie's internal stream.
+
+Use the temporary gateway key and submit one non-streaming text request without tools.
+Print only answer text within 90 seconds. Scripts run with your user privileges.
+A separate home is not a security sandbox. Use each Agent's actual entry point.
+The [minimal client](../examples/agents/text.mjs) only checks wiring. In a source checkout
+with the pinned CLI enabled, `node scripts/check-agent-protocols.mjs` exercises all four
+protocols against a simulated upstream without model requests.
+
+Failures, truncation, unconfirmed calls and model mismatches including resolved aliases
+remain unscored. Reports include provider, protocol and upstreamCalls, use declared
+agent identities and omit raw answers.
