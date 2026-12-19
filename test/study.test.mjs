@@ -262,3 +262,38 @@ test('a missing manifest cannot hide a later work or score marker', (t) => {
   reject(() => x.call('recover', x.repo), 'RESERVATION_CHANGED');
   assert.equal(x.count(), 1);
 });
+
+test('local viewer isolates requested arms and keeps missing rows without embedding originals', (t) => {
+  const x = fixture(t, ['terra', 'luna']);
+  const view = fileURLToPath(new URL('../analysis/local-view.mjs', import.meta.url));
+  function html(pin = x.pin) {
+    return exec(process.execPath, [view, x.state, pin, 'luna', 'terra'], {
+      stdio: 'pipe',
+      encoding: 'utf8',
+      env: { HOME: x.state, PATH: process.env.PATH }
+    });
+  }
+  const extract = (page) => {
+    assert.doesNotMatch(
+      page,
+      /107 USDm|test-only-credential|runId|reportSha256|answerSha256|\.report\.json/
+    );
+    assert.ok(!page.includes(x.state));
+    const { studies } = JSON.parse(page.match(/id="data">([\s\S]*?)<\/script>/)[1]);
+    assert.deepEqual(Object.keys(studies), ['local']);
+    assert.deepEqual(Object.keys(studies.local.series), ['luna', 'terra']);
+    return studies.local.series;
+  };
+  const empty = extract(html());
+  assert.ok(empty.luna.every((r) => r.verdict === 'unscored'));
+  assert.equal(empty.terra.length, 30);
+  x.set('fail', 'luna');
+  x.live('first');
+  const partial = extract(html());
+  assert.equal(partial.luna[0].verdict, 'fail');
+  assert.equal(partial.terra[0].verdict, 'pass');
+  assert.equal(partial.terra.filter((r) => r.status === 'missing').length, 29);
+  assert.equal(x.count(), 1);
+  assert.equal(x.count('luna'), 1);
+  reject(() => html('0'.repeat(64)), 'WRONG_STUDY');
+});

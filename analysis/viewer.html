@@ -696,7 +696,7 @@
       <section class="head">
         <div>
           <h1>金融研究横评</h1>
-          <p id="lede">30 道同题实测 · 虚构财务资料 · 原始严格评分</p>
+          <p id="lede"></p>
         </div>
         <div class="actions"><button id="print">打印当前视图</button></div>
       </section>
@@ -755,13 +755,12 @@
           答案须同时匹配结果、推导和引用编号。未通过时列出未匹配的字段。引用编号命中无法单独证明语义正确。弃权若理由正确也可通过。分歧只统计至少一方通过、另一方未通过的题。所有筛选只影响逐题表。
         </p>
         <p>
-          时间含本机 CLI 调用、提交和取回答案。双 Agent 先由研究员写笔记，另一名作答 Agent
-          再结合原题判断，耗时包含两步。p50 和 p95
+          时间含本机 CLI 调用、提交和取回答案。<span id="team-note">双 Agent 先由研究员写笔记，另一名作答 Agent 再结合原题判断，耗时包含两步。</span>p50 和 p95
           按已观测尝试的最近秩计算，包含失败。实付成本缺少可核验数据。
         </p>
         <p id="method"></p>
         <p>
-          本页只展示公开脱敏数据，无法独立证明服务端推理或外推总体表现。没有调用在线服务。Judge
+          本页只展示脱敏字段，无法独立证明服务端推理或外推总体表现。没有调用在线服务。Judge
           意见没有计入评分。
         </p>
         <p>题集 SHA-256<br /><code id="suite"></code></p>
@@ -769,7 +768,7 @@
       </details>
     </main>
     <footer>
-      <span>Fundlix Eval · 公开试验</span><span>离线报告 · 数据来自 pilot/results</span>
+      <span>Fundlix Eval</span><span id="origin"></span>
     </footer>
     <script type="application/json" id="data">
       <!--STUDIES-->
@@ -812,7 +811,22 @@
       };
       const verdicts = { pass: '通过', fail: '未通过', unscored: '未评分' };
       const groups = ['lookup', 'calculation', 'gap'];
-      let key = 'models';
+      const local = Object.hasOwn(studies, 'local');
+      let key = local ? 'local' : 'models';
+      $('lede').textContent = local
+        ? '本地快照 · 每组计划 30 题 · 原始严格评分'
+        : '30 道同题实测 · 虚构财务资料 · 原始严格评分';
+      $('origin').textContent = local ? '离线报告 · 仅供本地复核' : '公开试验 · 数据来自 pilot/results';
+      if (local) {
+        document.querySelector('nav').remove();
+        $('team-note').remove();
+        const [a,b] = Object.values(studies.local.series);
+        const paired = a.filter((r,i) => r.verdict !== 'unscored' && b[i].verdict !== 'unscored').length;
+        info.local = [
+          '本地快照 · 双方有分 ' + paired + ' / ' + tasks.length + ' 题。缺失结果保留在各组分母中。',
+          '型号来自本地计划，实际推理无法由本页独立核实。未评分包括尚未开始、等待取回和执行失败。恢复后耗时未知的题不参与耗时分位数。'
+        ];
+      }
       const el = (name, text, cls) => {
         const node = document.createElement(name);
         if (text !== undefined) node.textContent = text;
@@ -942,7 +956,7 @@
             if (r.abstained) hints.push('弃权');
             if (r.verdict === 'unscored')
               hints.push(
-                r.status === 'missing' ? '未执行' : r.status === 'timeout' ? '超时' : '未取回'
+                r.status === 'missing' ? (local ? '暂无结果' : '未执行') : r.status === 'timeout' ? '超时' : '未取回'
               );
             if (r.verdict === 'fail')
               for (const [k, v] of Object.entries({
