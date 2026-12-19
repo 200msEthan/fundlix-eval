@@ -48,4 +48,4 @@ printf '%s\n' "$out/comparison.html"
 | [#12 决策演练](../analysis/README.md) | `node --test test/decision.test.mjs` | 整体多过 10 题但高风险组退步时输出 BLOCK。策略只适用于演练。 |
 | [#13 保管设计](../custody/README.md) | `node --test test/custody.test.mjs` | 模拟签发者可核验 1 份记录，另有 5 组拒绝样例。真实供应商执行仍未认证。 |
 | [#6 模型对照](model-study.md) | `node --test test/model-pilot.test.mjs test/routes.test.mjs` | 已发布的三款 GPT 共 90 份原答。Claude、GPT、DeepSeek 的同协议跨供应商对照仍缺测，独立计划不复用历史分数。 |
-| [#7 记忆开关](../memory/README.md) | `node --test test/memory*.test.mjs` | 本地模拟传输下 OFF 命中 0/7，ON 命中 7/7。模型实际采用情况仍缺测。空采集报告保留 10 对未配齐。 |
+| [#7 记忆开关](../memory/README.md) | `node --test test/memory*.test.mjs` | 本地模拟传输下 OFF 命中 0/7。ON 用字段前缀、整句问题、题面关键词分别命中 7/7、0/7、7/7。模型实际采用情况仍缺测。空采集报告保留 10 对未配齐。 |
