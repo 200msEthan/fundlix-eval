@@ -5,8 +5,9 @@ import { link, lstat, mkdir, readFile, realpath, unlink, writeFile } from 'node:
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readJson, project } from '../src/native-report-adapter.mjs';
-import { evaluate } from '../src/evaluate.mjs';
+import { evaluate, terminalZhPeriodMode } from '../src/evaluate.mjs';
 const evaluator = 'published-rules@1';
+const defaultCasebook = new URL('../examples/native/v1.4-cli-cases-v2.json',import.meta.url);
 const digest = value => createHash('sha256').update(value).digest('hex');
 const check = (v, code) => { if (!v) throw Error(code); };
 const empty = {schema:'fundlix-eval-answers@1', answers:[]};
@@ -23,27 +24,43 @@ async function regularDir(path) {
   check((await lstat(path)).isDirectory() && await realpath(path)===path,'INVALID_BATCH_DIRECTORY');
   return path;
 }
-// This first integration accepts pre-bound v2 ten-case smoke batches. It does not
-// rebind old captures, submit prompts, run a judge, or change any prior snapshots.
-export async function observe(directory) {
+async function batchCasebook(root, file) {
+  if (file===undefined) return readJson(defaultCasebook);
+  // Require an explicit, portable basename inside the private batch directory.
+  check(typeof file==='string' && file.endsWith('.json') &&
+    /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.json$/.test(file),'INVALID_CASEBOOK_PATH');
+  const target=join(root,file);
+  check(await realpath(target)===target,'INVALID_CASEBOOK_PATH');
+  return readJson(target);
+}
+// This integration accepts pre-bound v2 ten-case smoke batches. It never
+// rebinds old captures, submits prompts, runs a judge, or changes prior snapshots.
+export async function observe(directory, {casebookFile}={}) {
   const root=await realpath(directory), reports=await regularDir(join(root,'reports'));
   const {doc:m}=await readJson(join(root,'manifest.json'));
   const {doc:tasks}=await readJson(join(root,'tasks.json'));
-  const {doc:book,sha256:bookHash}=await readJson(new URL('../examples/native/v1.4-cli-cases-v2.json',import.meta.url));
-  check(m.schema==='fundlix-cli-report-manifest@1' && ['operator-capture','synthetic-fixture'].includes(m.sourceType) &&
-    Array.isArray(m.cases) && m.cases.length===book.cases.length && tasks.casebookSha256===bookHash &&
-    Array.isArray(tasks.tasks) && tasks.tasks.length===m.cases.length,'INVALID_V2_BINDINGS');
+  const {doc:book,sha256:bookHash}=await batchCasebook(root,casebookFile);
+  check(m?.schema==='fundlix-cli-report-manifest@1' && ['operator-capture','synthetic-fixture'].includes(m.sourceType) &&
+    Array.isArray(m.cases) && m.cases.length===10 && Array.isArray(book?.cases) && book.cases.length===10 &&
+    tasks?.casebookSha256===bookHash && Array.isArray(tasks.tasks) && tasks.tasks.length===m.cases.length,
+    'INVALID_V2_BINDINGS');
+  // Validate every case first, including those with no reports. In particular,
+  // unsafe or duplicate case IDs cannot be used to construct paths.
+  try { evaluate(book,empty); }
+  catch { throw Error('INVALID_V2_BINDINGS'); }
+  check(book.cases.every(c=>c.version.length<=40 && c.prompt.isWellFormed() && !c.prompt.includes('\0') &&
+    c.rubric.version==='2' && c.rubric.lineMatch===terminalZhPeriodMode),'INVALID_V2_BINDINGS');
   await regularDir(join(root,'questions'));
   const ids=new Set();
   for (const [i,b] of m.cases.entries()) {
     const c=book.cases[i], t=tasks.tasks[i];
-    check(b.caseId===c.id && b.caseVersion===c.version && b.rubricVersion===c.rubric.version &&
+    check(b?.caseId===c.id && b.caseVersion===c.version && b.rubricVersion===c.rubric.version &&
       b.report===null && b.promptSha256===digest(c.prompt) && typeof b.runId==='string' &&
-      /^[a-z0-9][a-z0-9._:-]{0,127}$/.test(b.runId) && !ids.has(b.runId) && t.runId===b.runId &&
+      /^[a-z0-9][a-z0-9._:-]{0,127}$/.test(b.runId) && !ids.has(b.runId) && t?.runId===b.runId &&
       t.caseId===c.id && t.action==='submit' && t.promptSha256===b.promptSha256 &&
       t.reportFile==='reports/'+c.id+'.report.json' && t.questionFile==='questions/'+c.id+'.txt','INVALID_V2_BINDINGS');
     ids.add(b.runId);
-    const q=join(root,t.questionFile);check(await realpath(q)===q && await readFile(q,'utf8')===c.prompt,'QUESTION_CHANGED');
+    const q=join(root,t.questionFile);check(await realpath(q)===q && (await readFile(q)).equals(Buffer.from(c.prompt,'utf8')),'QUESTION_CHANGED');
   }
   const scores=join(root,'live-scores'); await mkdir(scores,{recursive:true,mode:0o700}); await regularDir(scores);
   async function handle(i) {
@@ -75,8 +92,8 @@ export async function observe(directory) {
 }
 // Timed reconciliation handles missed local filesystem notifications and persisted
 // reports after restart. Never watches its own result directory or runs in the publisher.
-export async function start(directory, emit, {intervalMs=5000}={}) {
-  const observer=await observe(directory);
+export async function start(directory, emit, {intervalMs=5000,casebookFile}={}) {
+  const observer=await observe(directory,{casebookFile});
   let last='', active, dirty=false, closed=false;
   function kick() {
     dirty=true;
@@ -95,9 +112,11 @@ export async function start(directory, emit, {intervalMs=5000}={}) {
 if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const [mode,batch,...extra]=process.argv.slice(2);
   try {
-    check(batch && extra.length===0 && ['once','watch'].includes(mode),'USAGE');
+    check(batch && (extra.length===0 || (extra.length===2 && extra[0]==='--casebook')) &&
+      ['once','watch'].includes(mode),'USAGE');
+    const options={casebookFile:extra[1]};
     const emit=rows=>console.log(JSON.stringify({schema:'fundlix-observed-status@1',rows}));
-    if(mode==='once')emit(await (await observe(batch)).reconcile());
-    else {const stop=await start(batch,emit);process.once('SIGINT',stop);process.once('SIGTERM',stop);}
+    if(mode==='once')emit(await (await observe(batch,options)).reconcile());
+    else {const stop=await start(batch,emit,options);process.once('SIGINT',stop);process.once('SIGTERM',stop);}
   }catch(e){console.error(errorCode(e));process.exitCode=1;}
 }

@@ -129,6 +129,12 @@ node src/score-fundlix.mjs --regrade \
 写入方先写临时文件，再重命名到正式路径。启动时和每五秒的补扫会处理错过的文件通知。
 只看当前结果用 `node integrations/observe.mjs once /private/batch`。
 
+自定义发版题包须在发题前按清单顺序将冻结的十道 v2 题写入批次目录下的
+`release-casebook.json`，并把该文件的字节 SHA-256 写入原始
+`tasks.json.casebookSha256`（不是整个备选题库的校验值）。两种命令都在批次
+路径后加 `--casebook release-casebook.json`；不加则沿用内置 v2 题包。
+文件改变、题序不符或绑定无效时，即使重启也会在评分前拒绝。
+
 不重发问题，不查询模型计费或用量，不调用 Judge。原答仍须绑定正确的 Run。
 没落盘或仍在执行标 pending；失败或不可信的原答标 unscored，不当零分。
 同一原答、题库与评分器版本只在私有 `live-scores/` 留一份结果。此入口只做本机规则评分，
