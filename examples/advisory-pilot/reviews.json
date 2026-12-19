@@ -1,0 +1,25 @@
+{
+  "schema": "fundlix-eval-advisory-reviews@1",
+  "sourceType": "synthetic-fixture",
+  "planSha256": "32be8b065d0d979db5de2be7e579701229796128e9521f546dd9ffed860ee6b4",
+  "items": [
+    {
+      "itemId": "case-a",
+      "verdict": "supported",
+      "reason": "Confirmed exact value.",
+      "evidenceIds": [
+        "filing-1"
+      ],
+      "reviewerId": "reader-one"
+    },
+    {
+      "itemId": "case-b",
+      "verdict": "contradicted",
+      "reason": "Report states a different decimal.",
+      "evidenceIds": [
+        "filing-1"
+      ],
+      "reviewerId": "reader-one"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "schema": "fundlix-eval-advisory-plan@1",
+  "sourceType": "synthetic-fixture",
+  "judge": {
+    "modelRevision": "fixture-judge-v1",
+    "promptSha256": "22362d2beb9117387b7e3b060a70ec4337a118f83577c1c374325363fe265b8b",
+    "rubricSha256": "2571b44504b7590637482e7f41a8dc6117d84e71a3e0d1b7468fe8dc4d5767c4"
+  },
+  "items": [
+    {
+      "itemId": "case-a",
+      "caseId": "case-a",
+      "caseVersion": "1",
+      "criterionId": "fidelity",
+      "runId": "run-case-a",
+      "risk": "standard",
+      "answerSha256": "d34523a789c7a7bece3d3f435f1b5facd86f9b7c2d74bc7c00c71cd6f280b2fa",
+      "sources": [
+        {
+          "sourceId": "filing-1",
+          "sha256": "dcbce15a4993cc04e974a4d071aa0a4b5a6bc06f903067a67f1f91d66a2dc29f"
+        }
+      ]
+    },
+    {
+      "itemId": "case-b",
+      "caseId": "case-b",
+      "caseVersion": "1",
+      "criterionId": "fidelity",
+      "runId": "run-case-b",
+      "risk": "high",
+      "answerSha256": "c513b9bac7846b3b9457c0e7d49625fa613baa8994efffb6afe8ad1c09e9790b",
+      "sources": [
+        {
+          "sourceId": "filing-1",
+          "sha256": "dcbce15a4993cc04e974a4d071aa0a4b5a6bc06f903067a67f1f91d66a2dc29f"
+        }
+      ]
+    },
+    {
+      "itemId": "case-c",
+      "caseId": "case-c",
+      "caseVersion": "1",
+      "criterionId": "fidelity",
+      "runId": "run-case-c",
+      "risk": "standard",
+      "answerSha256": "50a086e3c2ef26331b299c0164eefe4e61c9a286bc33006e9c1f07ef42f8bbad",
+      "sources": [
+        {
+          "sourceId": "filing-1",
+          "sha256": "dcbce15a4993cc04e974a4d071aa0a4b5a6bc06f903067a67f1f91d66a2dc29f"
+        }
+      ]
+    },
+    {
+      "itemId": "case-d",
+      "caseId": "case-d",
+      "caseVersion": "1",
+      "criterionId": "fidelity",
+      "runId": "run-case-d",
+      "risk": "standard",
+      "answerSha256": null,
+      "sources": [
+        {
+          "sourceId": "filing-1",
+          "sha256": "dcbce15a4993cc04e974a4d071aa0a4b5a6bc06f903067a67f1f91d66a2dc29f"
+        }
+      ]
+    }
+  ]
+}
