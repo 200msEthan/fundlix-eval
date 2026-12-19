@@ -83,7 +83,13 @@ export function observe(result, libraryId, revisions) {
   return [...seen].sort();
 }
 
-async function exercise(repo, root) {
+// Derive the search string from the prompt alone, without the row's field or truth.
+export function keyword(question) {
+  const words = question.toLowerCase().match(/\b(?:watch|format|temporary)\b/g) ?? [];
+  return words.length === 1 ? words[0] : question;
+}
+
+async function exercise(repo, root, strategy, queries) {
   const load = (name) => import(pathToFileURL(join(repo, 'src', name)).href);
   const { openMemoryLibrary } = await load('memory/library.mts');
   const { runMemoryRecall } = await load('memory-recall-demo.mjs');
@@ -99,7 +105,7 @@ async function exercise(repo, root) {
         await openMemoryLibrary({ directory: join(root, owner), writable: true })
       );
     const ordered = questions.slice().sort((a, b) => a[3].localeCompare(b[3]));
-    for (const [i, [id, owner, field, day]] of ordered.entries()) {
+    for (const [i, [id, owner, field, day, question]] of ordered.entries()) {
       while (edits.length && edits[0].day <= day) {
         const edit = edits.shift();
         await mutate(libraries.get(edit.owner), edit, current, revisions);
@@ -108,12 +114,15 @@ async function exercise(repo, root) {
         .filter((f) => f[1] === owner && f[2] === field && f[3] <= day && (!f[4] || day < f[4]))
         .map((f) => f[0]);
       const row = { id, expected, ownerSelected: owner !== null };
+      const search = strategy === 'field' ? query(field) :
+        strategy === 'literal' ? question : keyword(question);
+      if (queries) queries[id] = owner === null ? null : search;
       for (const mode of i % 2 ? ['on', 'off'] : ['off', 'on']) {
         const temporary = mode === 'off' || owner === null;
         const result = await runMemoryRecall({
           temporary,
           libraryDirectory: temporary ? undefined : join(root, owner),
-          query: query(field),
+          query: search,
           outputRoot: join(root, 'runs', id, mode)
         });
         row[mode] = observe(result, temporary ? null : libraries.get(owner).libraryId, revisions);
@@ -134,7 +143,8 @@ async function exercise(repo, root) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  check(process.argv.length === 3, 'USAGE');
+  check(process.argv.length === 3 ||
+    (process.argv.length === 4 && process.argv[3] === '--queries'), 'USAGE');
   const repo = realpathSync(process.argv[2]);
   const git = (...args) =>
     execFileSync('git', args, {
@@ -145,7 +155,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   check(git('rev-parse', 'HEAD') === revision && !git('status', '--porcelain'), 'CHECKOUT_CHANGED');
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'fundlix-fiction-'));
   try {
-    process.stdout.write(selectionJson(await exercise(repo, root)));
+    if (process.argv[3] === '--queries') {
+      const variants = {};
+      for (const strategy of ['field', 'literal', 'keyword']) {
+        const dir = mkdtempSync(join(root, strategy + '-'));
+        const queries = {};
+        const capture = await exercise(repo, dir, strategy, queries);
+        variants[strategy] = { queries, capture };
+      }
+      process.stdout.write(selectionJson({
+        schema: 'fundlix-memory-queries@1', variants
+      }));
+    } else process.stdout.write(selectionJson(await exercise(repo, root, 'field')));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

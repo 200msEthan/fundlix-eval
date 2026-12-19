@@ -95,3 +95,23 @@ node --test test/memory*.test.mjs
 严格匹配不裁剪空白。未识别的回答记入 unclassified 和严格未通过，人工核查前不推断有无过期、未来或跨档案信息。相关错误率只以可分类回答为分母。未配齐的题单列，主分母仍为 10。没有观测时保留 null。
 
 使用[提交顺序核验](../analysis/README.md#核对实际记录的提交顺序)检查实际日志中的开关交替顺序。完成时间先后不影响这项检查。
+
+## 搜索时换一种问法会怎样
+
+同一条更正记录写成 `fiction-watch: AB`。把整句 `Which watch code is current after the correction?` 传给搜索工具，工具返回空列表。改用 `watch` 或 `fiction-watch:`，都读到了当前版本 a2。[固定版本的搜索实现](https://github.com/hpoenixf/fundlix/blob/f6f07c0ade981c93786b214d6100e4269978ffd7/src/memory/library.mts#L554-L564)对记录全文做忽略大小写的连续子串匹配。
+
+| ON 的搜索词 | 需要记忆时命中 | 无须记忆时错误检索 | OFF 返回过条目的场景 |
+|---|---:|---:|---:|
+| 由脚本提供字段前缀（field，原对照） | 7/7 | 0/3 | 0/10 |
+| 逐字使用整句问题（literal） | 0/7 | 0/3 | 0/10 |
+| 只从题面抽一个关键词（keyword） | 7/7 | 0/3 | 0/10 |
+
+[逐题搜索词和观测](query-results.json)来自三组各 10 对的本地模拟传输。每组从新的虚构库开始，应用相同的更正和到期操作。OFF 和身份不明时均不搜索。关键词规则针对这套公开题编写，只识别 watch、format、temporary 三个独立单词，出现零次或多次就保留原句。它不读取答案或预期记录。原版 7/7 只描述精确前缀下的检索，不能外推到任意自然语言。三组都没有测量模型会如何选择搜索词或使用记录。
+
+沿用上面固定的 repo 和 work 即可复现。默认命令仍生成原有 runtime-result.json 的内容。
+
+```sh
+env -i PATH="$PATH" node memory/runtime.mjs "$repo" --queries > "$work/queries.json"
+cmp memory/query-results.json "$work/queries.json"
+node --test test/memory-runtime.test.mjs
+```

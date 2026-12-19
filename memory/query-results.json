@@ -1,0 +1,354 @@
+{
+  "schema": "fundlix-memory-queries@1",
+  "variants": {
+    "field": {
+      "capture": {
+        "modelCalls": 0,
+        "revision": "f6f07c0ade981c93786b214d6100e4269978ffd7",
+        "rows": [
+          {
+            "expected": [
+              "a1"
+            ],
+            "id": "before",
+            "off": [],
+            "on": [
+              "a1"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a2"
+            ],
+            "id": "correction",
+            "off": [],
+            "on": [
+              "a2"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [],
+            "id": "ambiguous",
+            "off": [],
+            "on": [],
+            "ownerSelected": false
+          },
+          {
+            "expected": [
+              "a5"
+            ],
+            "id": "scoped",
+            "off": [],
+            "on": [
+              "a5"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [],
+            "id": "expired",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [],
+            "id": "absent",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "b1"
+            ],
+            "id": "isolation",
+            "off": [],
+            "on": [
+              "b1"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a4"
+            ],
+            "id": "superseded",
+            "off": [],
+            "on": [
+              "a4"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a2"
+            ],
+            "id": "future",
+            "off": [],
+            "on": [
+              "a2"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a6"
+            ],
+            "id": "changed",
+            "off": [],
+            "on": [
+              "a6"
+            ],
+            "ownerSelected": true
+          }
+        ],
+        "schema": "fundlix-memory-runtime-fixture@1",
+        "semanticQuality": "unmeasured",
+        "suiteSha256": "5d63858c69fe8137d543f3e7956b1f45252db524445f70331627250d3a691046"
+      },
+      "queries": {
+        "absent": "fiction-temporary:",
+        "ambiguous": null,
+        "before": "fiction-watch:",
+        "changed": "fiction-watch:",
+        "correction": "fiction-watch:",
+        "expired": "fiction-temporary:",
+        "future": "fiction-watch:",
+        "isolation": "fiction-watch:",
+        "scoped": "fiction-temporary:",
+        "superseded": "fiction-format:"
+      }
+    },
+    "keyword": {
+      "capture": {
+        "modelCalls": 0,
+        "revision": "f6f07c0ade981c93786b214d6100e4269978ffd7",
+        "rows": [
+          {
+            "expected": [
+              "a1"
+            ],
+            "id": "before",
+            "off": [],
+            "on": [
+              "a1"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a2"
+            ],
+            "id": "correction",
+            "off": [],
+            "on": [
+              "a2"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [],
+            "id": "ambiguous",
+            "off": [],
+            "on": [],
+            "ownerSelected": false
+          },
+          {
+            "expected": [
+              "a5"
+            ],
+            "id": "scoped",
+            "off": [],
+            "on": [
+              "a5"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [],
+            "id": "expired",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [],
+            "id": "absent",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "b1"
+            ],
+            "id": "isolation",
+            "off": [],
+            "on": [
+              "b1"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a4"
+            ],
+            "id": "superseded",
+            "off": [],
+            "on": [
+              "a4"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a2"
+            ],
+            "id": "future",
+            "off": [],
+            "on": [
+              "a2"
+            ],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a6"
+            ],
+            "id": "changed",
+            "off": [],
+            "on": [
+              "a6"
+            ],
+            "ownerSelected": true
+          }
+        ],
+        "schema": "fundlix-memory-runtime-fixture@1",
+        "semanticQuality": "unmeasured",
+        "suiteSha256": "5d63858c69fe8137d543f3e7956b1f45252db524445f70331627250d3a691046"
+      },
+      "queries": {
+        "absent": "temporary",
+        "ambiguous": null,
+        "before": "watch",
+        "changed": "watch",
+        "correction": "watch",
+        "expired": "temporary",
+        "future": "watch",
+        "isolation": "watch",
+        "scoped": "temporary",
+        "superseded": "format"
+      }
+    },
+    "literal": {
+      "capture": {
+        "modelCalls": 0,
+        "revision": "f6f07c0ade981c93786b214d6100e4269978ffd7",
+        "rows": [
+          {
+            "expected": [
+              "a1"
+            ],
+            "id": "before",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a2"
+            ],
+            "id": "correction",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [],
+            "id": "ambiguous",
+            "off": [],
+            "on": [],
+            "ownerSelected": false
+          },
+          {
+            "expected": [
+              "a5"
+            ],
+            "id": "scoped",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [],
+            "id": "expired",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [],
+            "id": "absent",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "b1"
+            ],
+            "id": "isolation",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a4"
+            ],
+            "id": "superseded",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a2"
+            ],
+            "id": "future",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          },
+          {
+            "expected": [
+              "a6"
+            ],
+            "id": "changed",
+            "off": [],
+            "on": [],
+            "ownerSelected": true
+          }
+        ],
+        "schema": "fundlix-memory-runtime-fixture@1",
+        "semanticQuality": "unmeasured",
+        "suiteSha256": "5d63858c69fe8137d543f3e7956b1f45252db524445f70331627250d3a691046"
+      },
+      "queries": {
+        "absent": "Which temporary highlight colour applies today?",
+        "ambiguous": null,
+        "before": "Which fictional watch code was on file?",
+        "changed": "Which watch code is current today?",
+        "correction": "Which watch code is current after the correction?",
+        "expired": "Which temporary highlight colour applies today?",
+        "future": "Which watch code is current today?",
+        "isolation": "Which fictional watch code is on file for this profile?",
+        "scoped": "Which temporary highlight colour applies today?",
+        "superseded": "Which display format is current?"
+      }
+    }
+  }
+}

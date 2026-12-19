@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { timeline, observe } from '../memory/runtime.mjs';
+import { timeline, observe, keyword } from '../memory/runtime.mjs';
 import { retrievalReport, suiteSha256 } from '../memory/compare.mjs';
 
 test('apply corrections before searches, forgetting only the expiring setting', () => {
@@ -127,5 +127,43 @@ test('reject changed truth, duplicate evidence, simulated answers and changed ru
     const c = capture();
     change(c);
     assert.throws(() => retrievalReport(c));
+  }
+});
+
+test('prompt-only keyword control falls back to the exact input on absent or ambiguous cues', () => {
+  assert.equal(keyword('Which WATCH code?'), 'watch');
+  for (const q of ['No hint here.', 'watchmaker', 'watch or format?', 'temporary watch', 'watch watch'])
+    assert.equal(keyword(q), q);
+});
+
+test('published query controls isolate search wording on the same ten runtime pairs', () => {
+  const read = file => JSON.parse(readFileSync(new URL('../memory/' + file, import.meta.url)));
+  const { schema, variants } = read('query-results.json');
+  assert.equal(schema, 'fundlix-memory-queries@1');
+  assert.deepEqual(Object.keys(variants).sort(), ['field', 'keyword', 'literal']);
+  const original = capture();
+  assert.deepEqual(variants.field.capture, original);
+  for (const [strategy, v] of Object.entries(variants)) {
+    assert.equal(v.capture.revision, original.revision);
+    assert.equal(v.capture.modelCalls, 0);
+    assert.equal(v.capture.semanticQuality, 'unmeasured');
+    assert.equal(Object.keys(v.queries).length, 10);
+    assert.deepEqual(v.capture.rows.map(r => r.id), original.rows.map(r => r.id));
+    for (const [id, owner, field, , question] of read('fiction.json').questions) {
+      const expectedQuery = { field: 'fiction-' + field + ':', literal: question,
+        keyword: keyword(question) }[strategy];
+      assert.equal(v.queries[id], owner === null ? null : expectedQuery);
+      const row = v.capture.rows.find(r => r.id === id);
+      assert.deepEqual(row.off, []);
+      assert.deepEqual(row.on, strategy === 'literal' ? [] : row.expected);
+    }
+    const { on, off } = retrievalReport(v.capture);
+    assert.equal(off.knownRetrieval, 10);
+    assert.equal(on.knownRetrieval, 10);
+    assert.equal(on.recall.of, 7);
+    assert.equal(on.recall.hits, strategy === 'literal' ? 0 : 7);
+    assert.equal(on.retrievalWithoutNeed.of, 3);
+    assert.equal(on.inappropriateRetrieval.hits, 0);
+    assert.equal(on.correctWithRecall, null);
   }
 });
