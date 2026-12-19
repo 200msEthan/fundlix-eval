@@ -189,3 +189,17 @@ test('failed terminal answer stays in denominator and is never replaced', (t) =>
   assert.equal(x.live('first').terra.retrieved, 0);
   assert.equal(x.count(), 1);
 });
+
+test('adapter-pending failures never seal a terminal snapshot or replay work', (t) => {
+  const x = fixture(t);
+  x.set('unknown');
+  assert.equal(x.live('first').terra.pending, 1);
+  assert.equal(x.call('recover', x.repo).terra.pending, 1);
+  assert.equal(x.call('report', 'terra').summary.failed, 0);
+  assert.equal(x.call('report', 'terra').summary.missing, 30);
+  assert.equal(existsSync(join(x.state, 'terra-sales.score')), false);
+  assert.equal(existsSync(join(x.state, 'terra-sales.report.json')), false);
+  x.set('pass');
+  assert.equal(x.call('recover', x.repo).terra.passed, 1);
+  assert.equal(x.count(), 1);
+});

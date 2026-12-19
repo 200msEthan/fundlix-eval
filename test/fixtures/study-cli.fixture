@@ -46,6 +46,7 @@ if(op==='init'){
   r.publication.content.text=text;
   if(behavior==='missing')r.status='active';
   if(behavior==='failed')r.status='failed';
+  if(behavior==='unknown'){r.status='failed';r.code='MODEL_OUTCOME_UNKNOWN';}
   if(behavior==='invalid')r.answer.sha256=sha('changed');
   output(r);
  }else throw Error();

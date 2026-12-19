@@ -1,7 +1,16 @@
 // Source-only operator for the public 30-task pilot. Nothing in L0 imports this module.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  linkSync,
+  mkdtempSync,
+  rmSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -198,9 +207,9 @@ function verifyTask(job) {
   );
 }
 
-async function original(job) {
-  const { file, ticket } = job;
-  const { answerJson, provenanceJson } = await adaptManifest(file('manifest'));
+async function original(job, path = job.file('manifest')) {
+  const { ticket } = job;
+  const { answerJson, provenanceJson } = await adaptManifest(path);
   const provenance = JSON.parse(provenanceJson);
   check(provenance.manifestSha256 === digest(manifest(job)), 'MANIFEST_CHANGED');
   const source = provenance.records[0],
@@ -323,6 +332,26 @@ function telemetry(work, role) {
   };
 }
 
+// A failed transport can still mean an unknown upstream outcome. Only the
+// native adapter decides whether a readback is terminal. Never publish a
+// pending file under the immutable report name.
+async function stageReport(job, report) {
+  const scratch = mkdtempSync(job.file('readback-'));
+  try {
+    const binding = manifest(job);
+    const temporary = join(scratch, binding.cases[0].report);
+    const path = join(scratch, 'manifest');
+    save(path, binding);
+    save(temporary, report);
+    const captured = await original(job, path);
+    if (captured.answer.status === 'pending') return false;
+    linkSync(temporary, job.file('report.json'));
+    return true;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 async function collect(study, job, repo, recover, key) {
   const { file, question, project, ticket, role } = job;
   const id = marker(study, job);
@@ -378,9 +407,14 @@ async function collect(study, job, repo, recover, key) {
       save(file('rejected'), id);
       throw Error('WRONG_REPORT');
     }
-    if (!['completed', 'cancelled', 'failed'].includes(report.status))
-      return { role, caseId: ticket.caseId, status: 'pending' };
-    save(file('report.json'), report);
+    try {
+      if (!(await stageReport(job, report)))
+        return { role, caseId: ticket.caseId, status: 'pending' };
+    } catch (error) {
+      if (!existsSync(file('report.json')) && /^REPORT_/.test(error.message))
+        save(file('rejected'), id);
+      throw error;
+    }
   }
   let captured;
   try {
@@ -390,6 +424,7 @@ async function collect(study, job, repo, recover, key) {
     throw error;
   }
   const { answer, source } = captured;
+  check(answer.status !== 'pending', 'UNRESOLVED_CAPTURE');
   const row = attempt(job, answer, recover ? null : Date.now() - start);
   const result = score(study, job, row);
   const usage = existsSync(file('usage')) ? load(file('usage')) : null;
