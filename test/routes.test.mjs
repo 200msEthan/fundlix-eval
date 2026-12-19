@@ -1,17 +1,21 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { auditOrder } from '../analysis/order.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { digest, hash } from '../pilot/freeze.mjs';
-import { freezeRoutes, compareRoutes } from '../analysis/routes.mjs';
+import { freezeRoutes, compareRoutes, diagnoseRoutes } from '../analysis/routes.mjs';
 
-function setup() {
+function setup(three = false) {
   const controls = {
     harnessSha256: hash('fixture'), systemPromptSha256: hash('same prompt'),
     toolsSha256: hash('none'), decodingSha256: hash('same'), limitsSha256: hash('same caps')
   };
   const config = {
     schema: 'fundlix-route-config@1', population: 'synthetic-fixture', studyId: 'test',
-    controls, routes: { claude: null, gpt: { provider: 'fake', revision: 'gpt-test' },
+    controls, routes: { claude: three ? { provider: 'third', revision: 'claude-test' } : null, gpt: { provider: 'fake', revision: 'gpt-test' },
       deepseek: { provider: 'mock', revision: 'deepseek-test' } }
   };
   const frozen = freezeRoutes(config);
@@ -29,7 +33,7 @@ function setup() {
     };
   };
   return [frozen, { schema: 'fundlix-route-evidence@1', planSha256: digest(frozen),
-    evidence: { claude: null, gpt: capture('gpt'), deepseek: capture('deepseek') } }];
+    evidence: { claude: three ? capture('claude') : null, gpt: capture('gpt'), deepseek: capture('deepseek') } }];
 }
 
 test('counterbalance each order five times and retain all missing slots without substitution', () => {
@@ -91,4 +95,137 @@ test('audit order across routes without inferring submissions from role or captu
   assert.equal(auditOrder(p, e, journal).withoutCapture, 2);
   ids.push('unregistered');
   assert.throws(() => auditOrder(p, e, journal), /UNPLANNED_RUN/);
+});
+
+test('diagnostics isolate a changed route and preserve the two comparable cohorts', () => {
+  const [p, e] = setup(true);
+  const before = compareRoutes(p, e);
+  const c = e.evidence.claude;
+  c.observed.modelRevisionSha256 = hash('other model');
+  c.observed.decodingSha256 = null;
+  c.unknownReason = 'not-recorded';
+  assert.throws(() => compareRoutes(p, e), /ROUTE_OR_CONTROL_MISMATCH/);
+  const result = diagnoseRoutes(p, e);
+  assert.equal(result.planned, 90);
+  const route = result.reports.claude;
+  assert.equal(route.status, 'INCOMPARABLE');
+  assert.deepEqual(route.mismatched, ['modelRevisionSha256']);
+  assert.deepEqual(route.unknown, ['decodingSha256']);
+  assert.equal(route.unknownReason, 'not-recorded');
+  assert.equal(route.missing, 29);
+  assert.equal(route.completed, 1);
+  assert.equal(route.accuracy, null);
+  assert.equal(route.report, null);
+  assert.equal(route.latencyMs.p95, 12);
+  assert.equal(route.costMicrosUsd.total, null);
+  assert.deepEqual(result.pairs.map(x => x.stats), [null, null, before.pairs[2].stats]);
+  assert.deepEqual(result.pairs.map(x => x.unpaired), [30, 30, 29]);
+  assert.deepEqual(result.declaredOnly, ['harnessSha256', 'limitsSha256']);
+  assert.doesNotMatch(JSON.stringify(result), /107 USDm|other model/);
+});
+
+test('both commands reject structural corruption even on an incomparable route', () => {
+  for (const mutate of [
+    (a, p, e) => e.planSha256 = hash('old'),
+    a => a.answer += '!',
+    a => a.runId = 'other',
+    a => a.trace = 'secret',
+    (a, p, e) => e.evidence.claude.attempts.push(a),
+    (a, p) => p.order.reverse()
+  ]) {
+    const [p, e] = setup(true);
+    e.evidence.claude.observed.toolsSha256 = hash('changed');
+    mutate(e.evidence.claude.attempts[0], p, e);
+    assert.throws(() => diagnoseRoutes(p, e));
+    assert.throws(() => compareRoutes(p, e));
+  }
+});
+
+test('diagnostics separate empty, unreachable and unverified routes without inventing quality', () => {
+  const [p, e] = setup();
+  e.evidence.gpt.attempts = [];
+  e.evidence.deepseek.observed.providerSha256 = null;
+  e.evidence.deepseek.unknownReason = 'unavailable';
+  const result = diagnoseRoutes(p, e);
+  assert.equal(result.reports.claude.status, 'NO_ROUTE');
+  assert.equal(result.reports.gpt.status, 'NO_CAPTURE');
+  assert.equal(result.reports.deepseek.status, 'UNVERIFIED');
+  assert.deepEqual(result.reports.deepseek.unknown, ['providerSha256']);
+  assert.ok(Object.values(result.reports).every(r => r.accuracy === null));
+  assert.ok(result.pairs.every(r => r.stats === null && r.unpaired === 30));
+});
+
+function extended() {
+  const [p, e] = setup(true);
+  const { harnessSha256, limitsSha256 } = p.config.controls;
+  const { caseId, runId } = p.plans.claude.tickets[1];
+  e.evidence.claude.attempts.push({ caseId, runId, status: 'timeout', answer: null,
+    answerSha256: null, latencyMs: 1000, costMicrosUsd: 8, costEvidence: 'synthetic', handling: null });
+  e.schema = 'fundlix-route-evidence@2';
+  e.runtime = Object.values(e.evidence).flatMap(x => x.attempts.map(a =>
+    ({ runId: a.runId, harnessSha256, limitsSha256, unknownReason: null })));
+  return [p, e];
+}
+
+test('bind observed harness and limits to every attempt, including a single timed-out run', () => {
+  const [p, e] = extended();
+  assert.deepEqual(compareRoutes(p, e).declaredOnly, []);
+  const initial = diagnoseRoutes(p, e);
+  const changed = e.runtime[1];
+  changed.limitsSha256 = hash('larger budget');
+  changed.harnessSha256 = null;
+  changed.unknownReason = 'not-recorded';
+  e.runtime.reverse();
+  assert.throws(() => compareRoutes(p, e), /ROUTE_OR_CONTROL_MISMATCH/);
+  const result = diagnoseRoutes(p, e);
+  const c = result.reports.claude;
+  assert.equal(c.status, 'INCOMPARABLE');
+  assert.deepEqual(c.unknown, ['harnessSha256']);
+  assert.deepEqual(c.runtimeUnknownReasons, ['not-recorded']);
+  assert.deepEqual(c.mismatched, ['limitsSha256']);
+  assert.equal(c.timeout, 1);
+  assert.equal(c.attempted, 2);
+  assert.equal(c.latencyMs.p95, 1000);
+  assert.deepEqual(c.costMicrosUsd, { observed: 1, total: null, perAttempt: null });
+  assert.deepEqual(result.pairs[2], initial.pairs[2]);
+  assert.equal(result.pairs[0].stats, null);
+  assert.equal(result.pairs[1].stats, null);
+});
+
+test('reject missing, duplicate, foreign and malformed runtime observations', () => {
+  for (const change of [
+    e => e.runtime.pop(),
+    e => e.runtime[0].harnessSha256 = null,
+    e => e.runtime[0].unknownReason = 'unavailable',
+    e => e.runtime[0] = e.runtime[1],
+    e => e.runtime[0].runId = 'different',
+    e => e.runtime[0].limitsSha256 = 'unbound',
+    e => e.runtime[0].text = 'private',
+    e => e.schema = 'fundlix-route-evidence@1'
+  ]) {
+    const [p, e] = extended();
+    change(e);
+    for (const run of [compareRoutes, diagnoseRoutes]) assert.throws(() => run(p, e));
+  }
+});
+
+test('diagnose CLI accepts unchanged files rejected by strict control comparison', t => {
+  const [p, e] = extended();
+  e.runtime[0].limitsSha256 = hash('other');
+  const dir = mkdtempSync(join(tmpdir(), 'route-diagnostics-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const files = [p, e].map((input, i) => {
+    const path = join(dir, i + '.json');
+    writeFileSync(path, JSON.stringify(input));
+    return path;
+  });
+  const cli = command => execFileSync(process.execPath, ['analysis/routes.mjs', command, ...files],
+    { encoding: 'utf8', stdio: 'pipe' });
+  assert.throws(() => cli('compare'), /ROUTE_OR_CONTROL_MISMATCH/);
+  const data = JSON.parse(cli('diagnose'));
+  assert.equal(data.schema, 'fundlix-route-diagnostics@1');
+  assert.equal(data.evidenceSha256, digest(e));
+  assert.equal(data.reports.claude.status, 'INCOMPARABLE');
+  assert.equal(data.pairs[2].stats.both, 1);
+  assert.doesNotMatch(JSON.stringify(data), /107 USDm|pilot-[a-f0-9]{24}/);
 });

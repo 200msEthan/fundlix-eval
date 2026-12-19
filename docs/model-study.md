@@ -112,3 +112,34 @@ node --test test/routes.test.mjs test/model-pilot.test.mjs
 正式采集需先取得独立授权。给新试验分配唯一 studyId，使用 operator-capture 和经核实的具体供应商、版本，固定同一 Fundlix 构建、系统提示、工具、推理设置和限额的摘要。按 order 交替采集，按 plans 中各自的 Run 绑定[原始证据](../pilot/README.md)，在 evidence 下分别保存完整的 fundlix-pilot-evidence@1。供应商和版本用登记字符串的原始 UTF-8 摘要。缺失任务不重试。只接受实际观测齐全且与计划一致的对照。设置不同、无法核对或发生回退时保留原始记录，单列不可比原因，不能改写观测来通过校验。顺序、实际预算执行和供应商身份需要另行核实。不要提交原答和私有配置。
 
 保留独立的提交日志后，可用 [analysis/order.mjs](../analysis/README.md#核对实际记录的提交顺序) 核对跨供应商先后顺序、重复提交和缺口。
+
+### 某一路无法比较时
+
+严格的 `compare` 遇到模型或设置不符会停止。保留原文件，使用同一份计划和采集记录运行诊断。
+
+```sh
+node analysis/routes.mjs diagnose "$out/plan.json" "$out/captures.json" > "$out/diagnostics.json"
+node -e 'const d=require(process.argv[1]); for(const [name,r] of Object.entries(d.reports)) console.log(name,r.status,r.missing,r.mismatched,r.unknown)' "$out/diagnostics.json"
+node --test test/routes.test.mjs
+```
+
+例如，若 Claude 有一次超时的预算与登记值不同，诊断报告把 Claude 标为 INCOMPARABLE，保留尝试数、超时、缺失、延迟和已观测费用，原答与质量分不进入该路输出。涉及它的两组配对各有 30 个位置无法比较，stats 为 null。GPT 和 DeepSeek 在其余条件相符时仍按原始 30 题配对，不补跑。只有观测缺失时标为 UNVERIFIED。mismatched 和 unknown 可同时有值。没有任何尝试的路线记 NO_CAPTURE，未配置的记 NO_ROUTE。
+
+两种命令都要求计划、题票、Run 和原答摘要一致。记录重复、混入计划外任务、摘要不符或缺少必需字段都会拒绝整批。诊断只解释可比性，不能用于发布审批。
+
+### 记录逐次使用的构建和运行上限
+
+旧版 fundlix-route-evidence@1 在计划里登记了 harnessSha256 和 limitsSha256，未逐次记录。诊断输出在 declaredOnly 中列出这两项。保留旧文件，不能把计划值抄作观测。
+
+新采集可用 fundlix-route-evidence@2。沿用同一份冻结计划和 evidence 对象，在顶层新增 runtime 数组。每个已尝试的 Run 都需要一行，包括失败和超时。未尝试的题不填。按 Run ID 绑定，数组顺序不代表提交顺序。
+
+```json
+{
+  "runId": "<原始题票中的 Run ID>",
+  "harnessSha256": "<实际使用的运行器构建摘要>",
+  "limitsSha256": null,
+  "unknownReason": "not-recorded"
+}
+```
+
+按冻结配置相同的序列化方法，分别计算实际运行器版本和生效的预算限制摘要。两项齐全时 unknownReason 为 null，有空值时填 unavailable 或 not-recorded。runtimeUnknownReasons 列出逐次记录的缺失原因，unknownReason 单列原有模型观测的缺失原因。每次配置相符只能证明提交的记录相互一致，实际执行和支付金额仍需独立证据。
