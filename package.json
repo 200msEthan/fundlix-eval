@@ -53,6 +53,8 @@
     "examples/native/v1.4-cli-cases-v2.json",
     "examples/native/v1.4-cli-cases.json",
     "src/cli-batch.mjs",
+    "src/comparison-matrix.mjs",
+    "examples/native/agent-model-matrix.json",
     "src/cli.mjs",
     "src/demo-fundlix-cli.mjs",
     "src/evaluate.mjs",

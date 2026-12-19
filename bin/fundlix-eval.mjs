@@ -30,6 +30,7 @@ fundlix-eval score --regrade V1.json V2.json MANIFEST.json NEW_DIR
 fundlix-eval batch demo|score DIR
 fundlix-eval batch regrade DIR [MANIFEST.json]
 fundlix-eval batch freeze CASEBOOK.json STRATA.json SEED
+fundlix-eval batch matrix CASEBOOK.json SELECTION.json MATRIX.json [--markdown]
 fundlix-eval batch pair LEFT_SCORE_DIR RIGHT_SCORE_DIR
 fundlix-eval prepare DIR PREFIX [EXISTING_RUN_ID]
 fundlix-eval prepare-v2 DIR PREFIX
