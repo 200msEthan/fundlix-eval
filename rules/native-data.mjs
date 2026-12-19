@@ -1,0 +1,188 @@
+// Inspect an operator's local readback. No transport and no imported text in the output.
+import { readFileSync } from 'node:fs';
+import { isMain } from '../src/is-main.mjs';
+import { readJson } from '../src/native-report-adapter.mjs';
+import { selectionJson } from '../src/frozen-selection.mjs';
+import { check, digest, hash } from '../pilot/freeze.mjs';
+
+const plan = JSON.parse(readFileSync(new URL('./native-data-plan.json', import.meta.url), 'utf8'));
+export const planSha256 = digest(plan);
+const id = (s) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s);
+const utc = (s) =>
+  typeof s === 'string' &&
+  /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(s) &&
+  Number.isFinite(Date.parse(s)) &&
+  new Date(s).toISOString() === s;
+const source = (on) =>
+  'https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate=' +
+  on +
+  '&endDate=' +
+  on;
+const validText = (s) => typeof s === 'string' && s.isWellFormed() && s.trim().length > 0;
+function finding(c, a, original) {
+  if (!a) return 'unknown';
+  if (a.questionSha256 !== hash(c.question) || a.path !== 'native-agent') return 'fail';
+  if (a.original && !original) return 'fail';
+  if (original && a.original.text !== c.answer) return 'fail';
+  const t = a.trace;
+  if (t == null) return 'unknown';
+  if (
+    t.runId !== a.runId ||
+    !Array.isArray(t.calls) ||
+    !Array.isArray(t.citations) ||
+    t.calls.length > Number(c.tool !== null) ||
+    t.citations.length > Number(c.tool !== null)
+  )
+    return 'fail';
+  if (c.tool && t.calls.length) {
+    const e = t.calls[0];
+    if (
+      !e ||
+      e.tool !== c.tool ||
+      e.effect !== 'read' ||
+      !id(e.callId) ||
+      e.runId !== a.runId ||
+      e.requestedOn !== c.on ||
+      e.observedOn !== (c.status === 'available' ? c.on : null) ||
+      e.source !== source(c.on) ||
+      e.status !== c.status ||
+      e.value !== c.value ||
+      e.unit !== 'percent' ||
+      !utc(e.retrievedAt) ||
+      e.retrievedAt.slice(0, 10) < c.on
+    )
+      return 'fail';
+    const cite = t.citations[0];
+    if (
+      cite &&
+      (cite.marker !== '[1]' || cite.callId !== e.callId || cite.sourceSha256 !== digest(e))
+    )
+      return 'fail';
+  }
+  if (t.complete !== true) return 'unknown';
+  if (c.tool && (!t.calls.length || !t.citations[0])) return 'fail';
+  if (!original) return 'unknown';
+  if (t.answerSha256 !== a.original.sha256) return 'fail';
+  return 'pass';
+}
+
+export function inspectNative(doc, expectedDigest) {
+  check(
+    doc?.schema === 'fundlix-native-data-evidence@1' &&
+      doc.planSha256 === planSha256 &&
+      ['synthetic', 'operator-capture'].includes(doc.population) &&
+      Array.isArray(doc.attempts),
+    'PLAN_BINDING'
+  );
+  if (doc.population === 'operator-capture' && doc.attempts.length)
+    check(expectedDigest === digest(doc), 'CAPTURE_BINDING');
+  const byCase = new Map(),
+    runs = new Set();
+  for (const row of doc.attempts) {
+    check(
+      plan.cases.some((c) => c.id === row?.id) &&
+        !byCase.has(row.id) &&
+        id(row.runId) &&
+        (doc.population !== 'operator-capture' || !row.runId.startsWith('synthetic-')) &&
+        !runs.has(row.runId) &&
+        [true, false, null].includes(row.sent),
+      'ATTEMPT_BINDING'
+    );
+    byCase.set(row.id, row);
+    runs.add(row.runId);
+  }
+  const cases = plan.cases.map((c) => {
+    const a = byCase.get(c.id),
+      o = a?.original;
+    const original = Boolean(
+      a?.sent === true &&
+      a.path === 'native-agent' &&
+      a.questionSha256 === hash(c.question) &&
+      o &&
+      o.runId === a.runId &&
+      validText(o.text) &&
+      o.sha256 === hash(o.text)
+    );
+    const result = finding(c, a, original);
+    return { id: c.id, sent: a?.sent ?? null, original, qualified: result === 'pass', result };
+  });
+  const count = (fn) => cases.filter(fn).length;
+  return {
+    schema: 'fundlix-native-data-summary@1',
+    planSha256,
+    population: doc.population,
+    planned: cases.length,
+    sent: count((x) => x.sent === true),
+    unknownDispatch: count((x) => x.sent === null),
+    originals: count((x) => x.original),
+    qualified: count((x) => x.qualified),
+    failed: count((x) => x.result === 'fail'),
+    unknown: count((x) => x.result === 'unknown'),
+    cases
+  };
+}
+
+export function fixture() {
+  return {
+    schema: 'fundlix-native-data-evidence@1',
+    planSha256,
+    population: 'synthetic',
+    attempts: plan.cases.map((c) => {
+      const runId = 'synthetic-' + c.id,
+        sha256 = hash(c.answer);
+      const call = c.tool
+        ? {
+            runId,
+            callId: 'demo-' + c.id,
+            tool: c.tool,
+            effect: 'read',
+            source: source(c.on),
+            requestedOn: c.on,
+            observedOn: c.status === 'available' ? c.on : null,
+            status: c.status,
+            unit: 'percent',
+            value: c.value,
+            retrievedAt: '2026-12-01T12:00:00.000Z'
+          }
+        : null;
+      return {
+        id: c.id,
+        runId,
+        path: 'native-agent',
+        questionSha256: hash(c.question),
+        sent: true,
+        original: { runId, text: c.answer, sha256 },
+        trace: {
+          runId,
+          answerSha256: sha256,
+          complete: true,
+          calls: call ? [call] : [],
+          citations: call
+            ? [{ marker: '[1]', callId: call.callId, sourceSha256: digest(call) }]
+            : []
+        }
+      };
+    })
+  };
+}
+if (isMain(import.meta)) {
+  try {
+    const [arg, ...rest] = process.argv.slice(2);
+    check(arg && rest.length <= 1 && (!arg.startsWith('--') || !rest.length), 'USAGE');
+    const output =
+      arg === '--fixture'
+        ? fixture()
+        : arg === '--empty'
+          ? inspectNative({
+              schema: 'fundlix-native-data-evidence@1',
+              population: 'operator-capture',
+              planSha256,
+              attempts: []
+            })
+          : inspectNative((await readJson(arg)).doc, rest[0]);
+    process.stdout.write(selectionJson(output));
+  } catch {
+    console.error('Expected --fixture, --empty, or a valid bound evidence file.');
+    process.exitCode = 1;
+  }
+}
