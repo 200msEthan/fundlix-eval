@@ -236,3 +236,29 @@ test('an unavailable report leaves its row pending while later runs recover', (t
   assert.equal(x.count(), 1);
   assert.equal(x.count('luna'), 1);
 });
+
+test('reservation-only interruption preserves other scores and never resubmits the slot', (t) => {
+  const x = fixture(t, ['terra', 'luna']);
+  x.live('first');
+  const file = (name) => join(x.state, 'luna-sales.' + name);
+  for (const name of ['manifest', 'submitted', 'work', 'usage', 'report.json', 'score'])
+    rmSync(file(name));
+  const status = x.call('status');
+  assert.equal(status.terra.passed, 1);
+  assert.equal(status.luna.pending, 1);
+  assert.equal(status.luna.submitted, 0);
+  assert.deepEqual(x.call('recover', x.repo), status);
+  assert.deepEqual(x.live('first'), status);
+  assert.equal(x.count('luna'), 1);
+  assert.equal(x.call('report', 'luna').summary.missing, 30);
+  writeFileSync(file('work'), readFileSync(file('reserved')));
+  reject(() => x.call('status'), 'RESERVATION_CHANGED');
+});
+
+test('a missing manifest cannot hide a later work or score marker', (t) => {
+  const x = fixture(t);
+  x.live('first');
+  rmSync(join(x.state, 'terra-sales.manifest'));
+  reject(() => x.call('recover', x.repo), 'RESERVATION_CHANGED');
+  assert.equal(x.count(), 1);
+});
