@@ -106,3 +106,18 @@ test('offline comparison never requires Magpie, live preflight requires exact bu
   assert.match(run('--live', b, s, c, scripts, '10').stderr, /AGENTS_DISABLED/);
   assert.equal(existsSync(installation(home).dir), false);
 });
+
+test('local protocol checks never install on demand or accept an unknown route', async t => {
+  const home = fixture(t);
+  const pin = installation(home);
+  const run = (...args) => spawnSync(process.execPath, ['bin/fundlix-eval.mjs', 'agents', 'check', ...args],
+    { env: { HOME: home, USERPROFILE: home, ANTHROPIC_API_KEY: 'private-token' }, encoding: 'utf8' });
+  const disabled = run('anthropic');
+  assert.equal(disabled.status, 2);
+  assert.match(disabled.stderr, /AGENTS_DISABLED/);
+  assert.doesNotMatch(disabled.stderr + disabled.stdout, /private-token/);
+  assert.equal(run('anthropic', 'extra').status, 2);
+  assert.equal(existsSync(pin.dir), false);
+  const { checkProtocols } = await import('../src/agents-check.mjs');
+  await assert.rejects(checkProtocols(pin, 'unknown'), /UNSUPPORTED_PROVIDER/);
+});

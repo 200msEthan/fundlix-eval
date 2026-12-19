@@ -4,14 +4,14 @@
 
 **Evaluate any agent, script or human response with your own cases.** Eval checks accepted lines and forbidden phrases and produces per-case JSON and Markdown. Standalone use requires only Node.js 22+. No Fundlix checkout, runtime, database, account, model key or third-party dependency is required.
 
-[Fundlix 2.0 regression bank](docs/roadmap-2.0.md) · 64 Chinese exact-answer cases, 8 human-review scenarios and a reproducible ten-case selection. Use this checkout for the new fixtures.
+[Fundlix 2.0 regression bank](docs/roadmap-2.0.md) · 64 Chinese exact-answer cases, 8 human-review scenarios and a reproducible ten-case selection. Find the installed fixtures under `node_modules/@fundlix/eval/examples/roadmap/`.
 
 ## Try it offline
 
 Install the standalone version and run `npx fundlix-eval`. In the checkout examples below, you can replace `node bin/fundlix-eval.mjs` with `npx fundlix-eval`.
 
 ```sh
-npm install @fundlix/eval@0.4.0
+npm install @fundlix/eval@0.5.0
 npx fundlix-eval
 ```
 
@@ -24,6 +24,13 @@ node bin/fundlix-eval.mjs evaluate cases.json answers.json reports
 ```
 
 The six synthetic cases include one pass, one failure to meet the rubric, one veto and three unscored cases (failed, pending, missing). Open `reports/result.md` for details. After editing the casebook, regenerate `questions.json` and share only that file with the respondent. Keep the original text and version fields as in the answers example, then score into a fresh directory.
+
+## Compare agents on the same model
+
+Run `npx fundlix-eval agents doctor` to list providers, protocols and credential variable names.
+To check local routing, download and verify Magpie with `npx fundlix-eval agents enable`, then run
+`npx fundlix-eval agents check` with simulated replies. Neither step calls a model.
+[Live collection](docs/cli.md#optional-agent-comparisons) requires separate confirmation.
 
 ## Connect an agent
 

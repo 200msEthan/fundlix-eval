@@ -211,9 +211,11 @@ Map candidate IDs to trusted Node scripts relative to the working directory, for
 Use the temporary gateway key and submit one non-streaming text request without tools.
 Print only answer text within 90 seconds. Scripts run with your user privileges.
 A separate home is not a security sandbox. Use each Agent's actual entry point.
-The [minimal client](../examples/agents/text.mjs) only checks wiring. In a source checkout
-with the pinned CLI enabled, `node scripts/check-agent-protocols.mjs` exercises all four
-protocols against a simulated upstream without model requests.
+The [minimal client](../examples/agents/text.mjs) only checks wiring. With Magpie enabled,
+`fundlix-eval agents check` tests all 13 routes locally. Select one with
+`fundlix-eval agents check gemini`. Two sample clients each submit one question per
+route. The report shows two fixtureRequests per route, zero modelCalls and
+upstreamVerified set to false. All upstream replies are simulated.
 
 Failures, truncation, unconfirmed calls and model mismatches including resolved aliases
 remain unscored. Reports include provider, protocol and upstreamCalls, use declared

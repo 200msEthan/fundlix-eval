@@ -24,6 +24,8 @@ try {
   run('npm', 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', './' + pack.filename);
   const cli = (...args) => run(join(cwd, 'node_modules/.bin/fundlix-eval'), ...args);
   assert.match(cli('agents', '--help'), /MAX_CALLS/);
+  assert.match(cli('agents', '--help'), /agents check/);
+  assert.ok(pack.files.some(f => f.path === 'src/agents-check.mjs'));
   const doctor = JSON.parse(cli('agents', 'doctor', '--provider-env'));
   assert.ok(doctor.providers.some(p => p.selectedEnv === 'ANTHROPIC_API_KEY'));
   assert.equal(doctor.upstreamVerified, false);

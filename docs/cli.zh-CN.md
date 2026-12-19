@@ -209,8 +209,9 @@ fundlix-eval agents compare --live book.json selection.json matrix.json adapters
 
 每题只提交一次非流式纯文本请求，禁用工具。90 秒内只向标准输出写答案文本。
 脚本以本机用户权限运行，独立 HOME 无法隔离任意本地代码。每个候选应调用自己的真实 Agent。
-示例仅验证线路。已启用固定版本的源码用户可运行 `node scripts/check-agent-protocols.mjs`，
-用真实本地网关和模拟上游验证四种协议，无模型调用。
+示例仅验证线路。启用后运行 `fundlix-eval agents check` 可通过本地 Magpie 检查全部 13 条路线，
+也可用 `fundlix-eval agents check gemini` 单独检查一条。每条路线用两个示例客户端各发一题，
+只接收模拟回执。成功时每条 fixtureRequests 为 2，modelCalls 为 0，upstreamVerified 保持 false。
 
 返回型号不匹配（包括别名被解析为其他版本）、截断、调用失败或缺少已确认回执均计为未评分。
 报告记录 provider、protocol 和 upstreamCalls，不保存原答，候选身份按声明记录。
