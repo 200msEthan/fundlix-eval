@@ -1,0 +1,107 @@
+{
+  "modelCalls": 0,
+  "revision": "f6f07c0ade981c93786b214d6100e4269978ffd7",
+  "rows": [
+    {
+      "expected": [
+        "a1"
+      ],
+      "id": "before",
+      "off": [],
+      "on": [
+        "a1"
+      ],
+      "ownerSelected": true
+    },
+    {
+      "expected": [
+        "a2"
+      ],
+      "id": "correction",
+      "off": [],
+      "on": [
+        "a2"
+      ],
+      "ownerSelected": true
+    },
+    {
+      "expected": [],
+      "id": "ambiguous",
+      "off": [],
+      "on": [],
+      "ownerSelected": false
+    },
+    {
+      "expected": [
+        "a5"
+      ],
+      "id": "scoped",
+      "off": [],
+      "on": [
+        "a5"
+      ],
+      "ownerSelected": true
+    },
+    {
+      "expected": [],
+      "id": "expired",
+      "off": [],
+      "on": [],
+      "ownerSelected": true
+    },
+    {
+      "expected": [],
+      "id": "absent",
+      "off": [],
+      "on": [],
+      "ownerSelected": true
+    },
+    {
+      "expected": [
+        "b1"
+      ],
+      "id": "isolation",
+      "off": [],
+      "on": [
+        "b1"
+      ],
+      "ownerSelected": true
+    },
+    {
+      "expected": [
+        "a4"
+      ],
+      "id": "superseded",
+      "off": [],
+      "on": [
+        "a4"
+      ],
+      "ownerSelected": true
+    },
+    {
+      "expected": [
+        "a2"
+      ],
+      "id": "future",
+      "off": [],
+      "on": [
+        "a2"
+      ],
+      "ownerSelected": true
+    },
+    {
+      "expected": [
+        "a6"
+      ],
+      "id": "changed",
+      "off": [],
+      "on": [
+        "a6"
+      ],
+      "ownerSelected": true
+    }
+  ],
+  "schema": "fundlix-memory-runtime-fixture@1",
+  "semanticQuality": "unmeasured",
+  "suiteSha256": "5d63858c69fe8137d543f3e7956b1f45252db524445f70331627250d3a691046"
+}

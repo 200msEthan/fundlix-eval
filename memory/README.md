@@ -27,3 +27,24 @@ node --test test/memory-pair.test.mjs
 - 主分母固定为计划题数。检索命中和命中且答对以有当前记录的题数为分母。正确弃权以无当前记录的题数为分母。缺失不会提高这些比例。
 - retrieved 为 null 表示未知，空数组表示确认没有检索结果。错误检索率以有检索观察的题数为分母，OFF 的任何已知检索均违规。无须记忆时的错误检索单列。旧值、未来值和跨档案回答率以有回答的题数为分母。未知不当成安全，需同时看覆盖数。
 - 一边没答即记 unpaired。耗时按有观测的题计算，费用只在全量已知时加总。示例无真实耗时和费用。即使将来完成真实 ON/OFF 对照，也需额外实验区分检索与治理各自的影响。
+
+## 另做一次 Fundlix 运行时核对
+
+[实测记录](runtime-result.json)来自固定的公开 Fundlix 提交和它自带的本地模拟传输。10 个时间点各执行两次。OFF 的 10 次均未在工具输入中观察到记忆条目。ON 的 7 个有当前记录的场景全部观察到对应版本，另外 3 个没有出现条目。更正前后依次读到 a1、a2，4 月 1 日起读到 a6。两个档案里都有 watch 字段，选择 birch 时只出现 b1。没有付费请求，也未测试模型是否理解或采纳记忆。
+
+在 Eval 源码根目录执行。使用与 Fundlix 兼容的 Node 版本，本次为 24.24.0。若已有可信、干净且装好依赖的同提交 checkout，可直接设置 repo 并跳过下载。
+
+```sh
+work=$(mktemp -d)
+repo="$work/fundlix"
+git clone https://github.com/hpoenixf/fundlix.git "$repo"
+git -C "$repo" checkout --detach f6f07c0ade981c93786b214d6100e4269978ffd7
+(cd "$repo" && npm ci --ignore-scripts --no-audit --no-fund)
+env -i PATH="$PATH" node memory/runtime.mjs "$repo" > "$work/actual.json"
+diff -u memory/runtime-result.json "$work/actual.json"
+node --test test/memory-runtime.test.mjs
+```
+
+脚本只创建两个临时虚构库，按档案时间线调用真实 save、revise 和 forget。两个模式交替先后顺序。OFF 使用 temporary，ON 选择对应的只读库。身份不明时脚本令两侧均为 temporary。查询词由脚本用字段名构造，实际调用的是 Fundlix 固定演示任务。筛选档案、推进时间、到期删除和选择查询词都由脚本负责，不据此推断产品能自动完成这些操作。
+
+统计覆盖演示网关每次编码后的工具结果，按库、条目、修订号和内容摘要映射回虚构记录编号。同一次执行中曾出现的条目都计入，后续消失也不抹除。无法识别的版本、缺少请求观察或运行失败会中止命令，不能解读为空检索。单测检查公开结果与计算逻辑，重现运行时行为需要另行执行上面的 runtime 命令。
