@@ -69,3 +69,44 @@ node analysis/local-view.mjs "$state" "$pin" terra luna > "$work/local.html"
 命令成功后在浏览器打开 local.html。每组保留 30 个位置。页面显示两组都有分数的题数、分歧、弃权、未评分和已知耗时。缺失项中可能含等待取回的任务，详细提交情况用 status 核对。若两组缺乏可比的观测，沿用 pair 的错误提示。恢复后需重新生成页面。
 
 本地快照只内嵌指定两组的判分字段、公开题目标签和摘要，不含私有原答、Run ID 或路径。逐题表现仍可能敏感，请自行控制文件访问。它与[已公开的横评](studies.md)分开呈现。
+
+## Claude、GPT、DeepSeek 的独立对照计划（#6）
+
+[现有 90 份原答](../pilot/results/MODELS.md)全部来自 OpenAI。固定提交 f6f07c0 的 text-only-comparison@1 使用 openai-direct。该配置接受 gpt-6-luna，直接换成 deepseek-v4.1-flash 会触发 PROJECT_OPENAI_RESPONSES_CONFIG。另一个网关中出现 DeepSeek 也不能证明协议和预算一致。当前没有获批的三方同协议采集记录。以下命令只准备新试验并读取文件，历史 GPT 结果不移入新分母。
+
+先用虚构配置演练三方均未采集的情形。使用 Node 22 或以上，在仓库根目录执行。
+
+```sh
+out=$(mktemp -d)
+node --input-type=module - "$out" <<'JS'
+import { writeFileSync } from 'node:fs';
+import { hash } from './pilot/freeze.mjs';
+const config = {
+  schema: 'fundlix-route-config@1', studyId: 'fiction-01', population: 'synthetic-fixture',
+  controls: {
+    harnessSha256: hash('fixture'), systemPromptSha256: hash('same instructions'),
+    toolsSha256: hash('none'), decodingSha256: hash('same reasoning'),
+    limitsSha256: hash('same time and token limits')
+  },
+  routes: { claude: null, gpt: {provider:'fake', revision:'gpt-test'}, deepseek: null }
+};
+writeFileSync(process.argv[2] + '/config.json', JSON.stringify(config), {flag:'wx'});
+JS
+node analysis/routes.mjs freeze "$out/config.json" > "$out/plan.json"
+node --input-type=module - "$out" <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs';
+import { digest } from './pilot/freeze.mjs';
+const dir = process.argv[2];
+const plan = JSON.parse(readFileSync(dir + '/plan.json'));
+writeFileSync(dir + '/captures.json', JSON.stringify({
+  schema: 'fundlix-route-evidence@1', planSha256: digest(plan),
+  evidence: {claude:null, gpt:null, deepseek:null}
+}), {flag:'wx'});
+JS
+node analysis/routes.mjs compare "$out/plan.json" "$out/captures.json" > "$out/comparison.json"
+node --test test/routes.test.mjs test/model-pilot.test.mjs
+```
+
+30 道题共 90 个位置，六种先后顺序各五次。NO_ROUTE 表示没有登记可用版本，NO_CAPTURE 表示已有题票但没有证据。两者均保留 30 个缺失位置，准确率为 null。演练不会发出请求。
+
+正式采集需先取得独立授权。给新试验分配唯一 studyId，使用 operator-capture 和经核实的具体供应商、版本，固定同一 Fundlix 构建、系统提示、工具、推理设置和限额的摘要。按 order 交替采集，按 plans 中各自的 Run 绑定[原始证据](../pilot/README.md)，在 evidence 下分别保存完整的 fundlix-pilot-evidence@1。供应商和版本用登记字符串的原始 UTF-8 摘要。缺失任务不重试。只接受实际观测齐全且与计划一致的对照。设置不同、无法核对或发生回退时保留原始记录，单列不可比原因，不能改写观测来通过校验。顺序、实际预算执行和供应商身份需要另行核实。不要提交原答和私有配置。
