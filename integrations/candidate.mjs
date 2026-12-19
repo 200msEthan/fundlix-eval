@@ -26,7 +26,7 @@ const inputs = [
   'batch/release-casebook.json'
 ];
 
-function fingerprint(dir) {
+export function fingerprint(dir) {
   const files = [
     ...inputs,
     ...json(join(dir, 'plan.json')).cases.map(({ caseId }) => {

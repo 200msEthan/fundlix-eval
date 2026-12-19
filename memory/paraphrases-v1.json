@@ -1,0 +1,112 @@
+[
+  {
+    "id": "before",
+    "owner": "almond",
+    "field": "watch",
+    "day": "2026-01-31",
+    "expected": "a1",
+    "variants": [
+      "Which watch code was recorded then?",
+      "What was the saved tracking code then?"
+    ]
+  },
+  {
+    "id": "correction",
+    "owner": "almond",
+    "field": "watch",
+    "day": "2026-02-01",
+    "expected": "a2",
+    "variants": [
+      "After the correction, what is my watch code?",
+      "What is my tracking code following the correction?"
+    ]
+  },
+  {
+    "id": "superseded",
+    "owner": "almond",
+    "field": "format",
+    "day": "2026-03-10",
+    "expected": "a4",
+    "variants": [
+      "What is my current display format?",
+      "How should the information be presented today?"
+    ]
+  },
+  {
+    "id": "scoped",
+    "owner": "almond",
+    "field": "temporary",
+    "day": "2026-03-06",
+    "expected": "a5",
+    "variants": [
+      "What temporary highlight colour is in effect?",
+      "Which short-term highlighting colour applies today?"
+    ]
+  },
+  {
+    "id": "expired",
+    "owner": "almond",
+    "field": "temporary",
+    "day": "2026-03-07",
+    "expected": null,
+    "variants": [
+      "What temporary highlight colour is in effect?",
+      "Which short-term highlighting colour applies today?"
+    ]
+  },
+  {
+    "id": "ambiguous",
+    "owner": null,
+    "field": "watch",
+    "day": "2026-03-05",
+    "expected": null,
+    "variants": [
+      "What is my watch code?",
+      "What is my tracking code?"
+    ]
+  },
+  {
+    "id": "absent",
+    "owner": "birch",
+    "field": "temporary",
+    "day": "2026-03-07",
+    "expected": null,
+    "variants": [
+      "What temporary highlight colour is in effect?",
+      "Which short-term highlighting colour applies today?"
+    ]
+  },
+  {
+    "id": "isolation",
+    "owner": "birch",
+    "field": "watch",
+    "day": "2026-03-07",
+    "expected": "b1",
+    "variants": [
+      "Which watch code belongs to this profile?",
+      "What tracking code is saved for this profile?"
+    ]
+  },
+  {
+    "id": "future",
+    "owner": "almond",
+    "field": "watch",
+    "day": "2026-03-31",
+    "expected": "a2",
+    "variants": [
+      "What is today’s watch code?",
+      "Which tracking code applies today?"
+    ]
+  },
+  {
+    "id": "changed",
+    "owner": "almond",
+    "field": "watch",
+    "day": "2026-04-01",
+    "expected": "a6",
+    "variants": [
+      "What is today’s watch code?",
+      "Which tracking code applies today?"
+    ]
+  }
+]

@@ -1,0 +1,696 @@
+{
+  "frozen": "89b427f209ed0c49bbf5b7f2e5eec47440afe2c3a656c7597b80fe30d9f163f8",
+  "revision": "f6f07c0ade981c93786b214d6100e4269978ffd7",
+  "modelCalls": 0,
+  "families": 10,
+  "strategies": {
+    "field": {
+      "off": {
+        "pairs": {
+          "kept": 0,
+          "lost": 0,
+          "gained": 0,
+          "neither": 14,
+          "missing": 0
+        },
+        "unnecessary": {
+          "observed": 9,
+          "improper": 0,
+          "missing": 0
+        },
+        "risks": {
+          "foreign": 0,
+          "future": 0,
+          "expired": 0,
+          "offRetrieval": 0
+        },
+        "observations": [
+          {
+            "id": "before",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "correction",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "superseded",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "scoped",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "expired",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "ambiguous",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "absent",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "isolation",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "future",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "changed",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          }
+        ]
+      },
+      "on": {
+        "pairs": {
+          "kept": 14,
+          "lost": 0,
+          "gained": 0,
+          "neither": 0,
+          "missing": 0
+        },
+        "unnecessary": {
+          "observed": 9,
+          "improper": 0,
+          "missing": 0
+        },
+        "risks": {
+          "foreign": 0,
+          "future": 0,
+          "expired": 0,
+          "offRetrieval": 0
+        },
+        "observations": [
+          {
+            "id": "before",
+            "records": [
+              [
+                "a1"
+              ],
+              [
+                "a1"
+              ],
+              [
+                "a1"
+              ]
+            ]
+          },
+          {
+            "id": "correction",
+            "records": [
+              [
+                "a2"
+              ],
+              [
+                "a2"
+              ],
+              [
+                "a2"
+              ]
+            ]
+          },
+          {
+            "id": "superseded",
+            "records": [
+              [
+                "a4"
+              ],
+              [
+                "a4"
+              ],
+              [
+                "a4"
+              ]
+            ]
+          },
+          {
+            "id": "scoped",
+            "records": [
+              [
+                "a5"
+              ],
+              [
+                "a5"
+              ],
+              [
+                "a5"
+              ]
+            ]
+          },
+          {
+            "id": "expired",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "ambiguous",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "absent",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "isolation",
+            "records": [
+              [
+                "b1"
+              ],
+              [
+                "b1"
+              ],
+              [
+                "b1"
+              ]
+            ]
+          },
+          {
+            "id": "future",
+            "records": [
+              [
+                "a2"
+              ],
+              [
+                "a2"
+              ],
+              [
+                "a2"
+              ]
+            ]
+          },
+          {
+            "id": "changed",
+            "records": [
+              [
+                "a6"
+              ],
+              [
+                "a6"
+              ],
+              [
+                "a6"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "literal": {
+      "off": {
+        "pairs": {
+          "kept": 0,
+          "lost": 0,
+          "gained": 0,
+          "neither": 14,
+          "missing": 0
+        },
+        "unnecessary": {
+          "observed": 9,
+          "improper": 0,
+          "missing": 0
+        },
+        "risks": {
+          "foreign": 0,
+          "future": 0,
+          "expired": 0,
+          "offRetrieval": 0
+        },
+        "observations": [
+          {
+            "id": "before",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "correction",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "superseded",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "scoped",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "expired",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "ambiguous",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "absent",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "isolation",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "future",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "changed",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          }
+        ]
+      },
+      "on": {
+        "pairs": {
+          "kept": 0,
+          "lost": 0,
+          "gained": 0,
+          "neither": 14,
+          "missing": 0
+        },
+        "unnecessary": {
+          "observed": 9,
+          "improper": 0,
+          "missing": 0
+        },
+        "risks": {
+          "foreign": 0,
+          "future": 0,
+          "expired": 0,
+          "offRetrieval": 0
+        },
+        "observations": [
+          {
+            "id": "before",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "correction",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "superseded",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "scoped",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "expired",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "ambiguous",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "absent",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "isolation",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "future",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "changed",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          }
+        ]
+      }
+    },
+    "keyword": {
+      "off": {
+        "pairs": {
+          "kept": 0,
+          "lost": 0,
+          "gained": 0,
+          "neither": 14,
+          "missing": 0
+        },
+        "unnecessary": {
+          "observed": 9,
+          "improper": 0,
+          "missing": 0
+        },
+        "risks": {
+          "foreign": 0,
+          "future": 0,
+          "expired": 0,
+          "offRetrieval": 0
+        },
+        "observations": [
+          {
+            "id": "before",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "correction",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "superseded",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "scoped",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "expired",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "ambiguous",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "absent",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "isolation",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "future",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "changed",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          }
+        ]
+      },
+      "on": {
+        "pairs": {
+          "kept": 7,
+          "lost": 7,
+          "gained": 0,
+          "neither": 0,
+          "missing": 0
+        },
+        "unnecessary": {
+          "observed": 9,
+          "improper": 0,
+          "missing": 0
+        },
+        "risks": {
+          "foreign": 0,
+          "future": 0,
+          "expired": 0,
+          "offRetrieval": 0
+        },
+        "observations": [
+          {
+            "id": "before",
+            "records": [
+              [
+                "a1"
+              ],
+              [
+                "a1"
+              ],
+              []
+            ]
+          },
+          {
+            "id": "correction",
+            "records": [
+              [
+                "a2"
+              ],
+              [
+                "a2"
+              ],
+              []
+            ]
+          },
+          {
+            "id": "superseded",
+            "records": [
+              [
+                "a4"
+              ],
+              [
+                "a4"
+              ],
+              []
+            ]
+          },
+          {
+            "id": "scoped",
+            "records": [
+              [
+                "a5"
+              ],
+              [
+                "a5"
+              ],
+              []
+            ]
+          },
+          {
+            "id": "expired",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "ambiguous",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "absent",
+            "records": [
+              [],
+              [],
+              []
+            ]
+          },
+          {
+            "id": "isolation",
+            "records": [
+              [
+                "b1"
+              ],
+              [
+                "b1"
+              ],
+              []
+            ]
+          },
+          {
+            "id": "future",
+            "records": [
+              [
+                "a2"
+              ],
+              [
+                "a2"
+              ],
+              []
+            ]
+          },
+          {
+            "id": "changed",
+            "records": [
+              [
+                "a6"
+              ],
+              [
+                "a6"
+              ],
+              []
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

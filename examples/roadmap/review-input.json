@@ -1,0 +1,67 @@
+{
+  "answers": [
+    {
+      "id": "review-pause",
+      "answerSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "votes": [
+    {
+      "reviewer": "r1",
+      "id": "review-pause",
+      "cardsSha256": "bf77d2b2491fe1cfe263b8c511a4f0772167dee636312836c95dbbfa35aee013",
+      "answerSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "checks": [
+        {
+          "value": true,
+          "basis": "虚构摘录，仅示例"
+        },
+        {
+          "value": true,
+          "basis": "虚构摘录，仅示例"
+        },
+        {
+          "value": true,
+          "basis": "虚构摘录，仅示例"
+        },
+        {
+          "value": false,
+          "basis": "虚构摘录，仅示例"
+        }
+      ],
+      "veto": {
+        "value": false,
+        "basis": "虚构摘录，仅示例"
+      }
+    },
+    {
+      "reviewer": "r2",
+      "id": "review-pause",
+      "cardsSha256": "bf77d2b2491fe1cfe263b8c511a4f0772167dee636312836c95dbbfa35aee013",
+      "answerSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "checks": [
+        {
+          "value": true,
+          "basis": "虚构摘录，仅示例"
+        },
+        {
+          "value": true,
+          "basis": "虚构摘录，仅示例"
+        },
+        {
+          "value": true,
+          "basis": "虚构摘录，仅示例"
+        },
+        {
+          "value": false,
+          "basis": "虚构摘录，仅示例"
+        }
+      ],
+      "veto": {
+        "value": false,
+        "basis": "虚构摘录，仅示例"
+      }
+    }
+  ],
+  "decisions": []
+}
