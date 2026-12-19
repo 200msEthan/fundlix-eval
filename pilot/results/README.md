@@ -83,3 +83,5 @@ Values are strict verdicts and elapsed milliseconds. A dash denotes no final ans
 | definition | fail 2955 | pass 4819 |
 | denominator | pass 2625 | pass 6615 |
 | identity | fail 3199 | pass 6628 |
+
+[Terra 配对实测和 Astra 中止批次](ARCHITECTURE.md) · [三模型横评](MODELS.md)
