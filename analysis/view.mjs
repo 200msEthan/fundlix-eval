@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { agentHistory } from './agents.mjs';
 import { study } from './paired.mjs';
 import { check, digest, suite, suiteSha256 } from '../pilot/freeze.mjs';
 const source = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -81,6 +82,13 @@ export function render() {
       project(JSON.parse(source('../pilot/results/' + key + '.json')))
     ])
   );
+  const history = agentHistory();
+  studies.agents = {
+    series: Object.fromEntries(
+      Object.entries(history.rows).map(([role, rows]) => [role, projectRows(rows)])
+    ),
+    studySha256: history.studySha256
+  };
   return page(studies);
 }
 

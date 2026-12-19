@@ -6,7 +6,7 @@ import { suiteSha256 } from '../pilot/freeze.mjs';
 
 const load = (key) =>
   JSON.parse(readFileSync(new URL('../pilot/results/' + key + '.json', import.meta.url)));
-test('offline report is deterministic, separates all four populations and counts actual misses', () => {
+test('offline report is deterministic, separates all five populations and counts actual misses', () => {
   const html = render();
   assert.equal(render(), html);
   const data = JSON.parse(html.match(/id="data">([\s\S]*?)<\/script>/)[1]);
@@ -18,6 +18,7 @@ test('offline report is deterministic, separates all four populations and counts
       (rows) => rows.filter((x) => x.verdict === 'pass').length
     );
   assert.deepEqual(passes('models'), [15, 27, 28]);
+  assert.deepEqual(passes('agents'), [15, 19]);
   assert.deepEqual(passes('terra'), [24, 25]);
   assert.deepEqual(passes('phase1'), [8, 10]);
   assert.deepEqual(passes('astra-stopped'), [9, 8]);

@@ -72,6 +72,8 @@ node bin/fundlix-eval.mjs batch matrix examples/native/v1.4-cli-cases-v2.json \
 - [贡献规则](CONTRIBUTING.md)：用 `/claim` 认领，等确认再开始；欢迎 AI 辅助，提 PR 时附上本地测试证据。
 - [新人任务板](https://github.com/hpoenixf/fundlix-eval/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)：30 个名额，9 个简单或文档任务、12 个中等任务、9 个功能任务。它们不是 [#4](https://github.com/hpoenixf/fundlix-eval/issues/4) 的 30 道评测题。
 
+[查看 Fundlix 和 OpenCode 使用 Luna 的 30 题实测对照](https://github.com/hpoenixf/fundlix-eval/blob/main/pilot/results/AGENTS-COMPARISON.md)
+
 ## 常见问题
 
 **演示需要 Key 或调用模型吗？** 不需要。真实 Agent 和外部评判器从各自获授权的入口运行；这里的证据工具读取已保存的产物。
