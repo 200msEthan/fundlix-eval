@@ -38,6 +38,7 @@ if(op==='init'){
     requestWithoutModelSha256:sha(json(path).definition.question),cachedInputTokens:0
   }}]});
  }else if(op==='report'){
+  if(behavior==='unavailable'){console.error('not-for-parent');process.exit(1);}
   const r=json('original.json');
   r.runId=behavior==='wrong-run'?'other':id;
   Object.assign(r.publication.receipt,{runId:id,rootId:id});

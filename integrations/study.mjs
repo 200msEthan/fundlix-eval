@@ -401,12 +401,19 @@ async function collect(study, job, repo, recover, key) {
   check(started, 'NO_WORK_TO_RECOVER');
   verifyTask(job);
   check(!existsSync(file('rejected')), 'REJECTED_CAPTURE');
+  let report;
+  try {
+    report = run('report');
+  } catch {
+    // Only a failed read is recoverable. Binding failures still stop immediately.
+    if (!recover) throw Error('READBACK_UNAVAILABLE');
+    return { role, caseId: ticket.caseId, status: 'pending', reason: 'READBACK_UNAVAILABLE' };
+  }
+  if (report?.runId !== ticket.runId) {
+    save(file('rejected'), id);
+    throw Error('WRONG_REPORT');
+  }
   if (!existsSync(file('report.json'))) {
-    const report = run('report');
-    if (report.runId !== ticket.runId) {
-      save(file('rejected'), id);
-      throw Error('WRONG_REPORT');
-    }
     try {
       if (!(await stageReport(job, report)))
         return { role, caseId: ticket.caseId, status: 'pending' };
@@ -424,6 +431,9 @@ async function collect(study, job, repo, recover, key) {
     throw error;
   }
   const { answer, source } = captured;
+  // A crash can leave an unscored file. Bind its exact bytes to this read
+  // before allowing it to count, even when it already existed on disk.
+  check(source.reportSha256 === digest(report), 'READBACK_CHANGED');
   check(answer.status !== 'pending', 'UNRESOLVED_CAPTURE');
   const row = attempt(job, answer, recover ? null : Date.now() - start);
   const result = score(study, job, row);
@@ -540,6 +550,7 @@ export async function main([mode, path, ...args], emit = () => {}) {
       'FIRST_NOT_STARTED'
     );
   const next = jobs.findIndex((_, n) => !snapshots[n]);
+  let unavailable = false;
   for (const [n, job] of jobs.entries()) {
     const s = snapshots[n];
     if (
@@ -556,8 +567,10 @@ export async function main([mode, path, ...args], emit = () => {}) {
       recover ? undefined : process.env.ETF_OPENAI_API_KEY
     );
     emit(event);
+    if (event.reason === 'READBACK_UNAVAILABLE') unavailable = true;
     if (event.status === 'pending' && !recover) break;
   }
+  check(!unavailable, 'READBACK_UNAVAILABLE');
   return (await summarize(study)).counts;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
