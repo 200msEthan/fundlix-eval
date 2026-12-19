@@ -1,3 +1,4 @@
+import { auditOrder } from '../analysis/order.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { digest, hash } from '../pilot/freeze.mjs';
@@ -77,4 +78,30 @@ test('reject cross-mode, profile, clock, budget, model, original and ticket chan
     mutate(e.attempts.find(a => a.mode === 'on'), p, e);
     assert.throws(() => gradeCapture(p, e));
   }
+});
+
+test('full memory submission journal follows alternating arms even when answers arrive backwards', () => {
+  const [p, e] = fixture();
+  e.attempts = p.tickets.map(({ runId, mode, owner, day, promptSha256 }) => ({
+    runId, mode, owner, day, promptSha256, controls: p.config.controls, retrieved: null,
+    status: 'timeout', answer: null, answerSha256: null, latencyMs: 10, costMicrosUsd: null
+  })).reverse();
+  const runIds = p.tickets.map(t => t.runId);
+  const journal = { schema: 'fundlix-submissions@1', planSha256: digest(p), runIds };
+  assert.equal(auditOrder(p, e, journal).status, 'MATCH');
+  assert.equal(gradeCapture(p, e).tally.unpaired, 10);
+  runIds.push(runIds[0]);
+  const repeated = auditOrder(p, e, journal);
+  assert.equal(repeated.status, 'DEVIATION');
+  assert.equal(repeated.repeated, 1);
+  assert.equal(repeated.firstDeviation.reason, 'REPEATED_RUN');
+  runIds.length = 1;
+  const single = auditOrder(p, e, journal);
+  assert.equal(single.status, 'UNKNOWN');
+  assert.equal(single.withoutSubmission, 19);
+  assert.throws(() => auditOrder(p, e, {...journal, raw:'secret'}), /JOURNAL_BINDING/);
+  assert.throws(() => auditOrder(p, e, {...journal, planSha256: hash('stale')}), /JOURNAL_BINDING/);
+  e.attempts[0].mode = 'on';
+  e.attempts[0].promptSha256 = hash('wrong');
+  assert.throws(() => auditOrder(p, e, journal), /MEMORY_RUN/);
 });
