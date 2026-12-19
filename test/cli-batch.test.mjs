@@ -95,7 +95,7 @@ test('mismatched saved-run identity is rejected and no score snapshot exists', a
 });
 
 test('batch regrade uses the original v1 sealed bytes and scores with v2 without refreshing any capture', async t=>{
-  const batch=await local(t), {tasks}=await prepare(batch,'frozen-v1');
+  const batch=await local(t), {tasks}=await prepare(batch,'frozen-v1',undefined,'1');
   const raw=await capture(batch,tasks[0],'Remaining: 285 tokens。');
   let {outputName}=await seal(batch,'manifest.frozen.json');
   const original=join(batch,outputName), files=[original,raw];
