@@ -29,5 +29,5 @@ printf '%s\n' "$out/comparison.html"
 
 - **[#11 语义评判](../pilot/results/ADVISORY.md)**　Terra 独立复核了 Luna 的 30 份原答，认为 29 份有依据，其中也包含结果字段未匹配的回答。尚无真人复核结果。先用[盲审表单和校准示例](../calibration/README.md)了解流程。示例票为合成数据。单次模型判断不改变严格分。
 - **[#10 引用](../pilot/CITATIONS.md)**　合成样例把检索命中与逐条主张是否得到支持分开统计。尚不能据此推断真实检索质量。
-- **[#7 记忆](../memory/README.md)**　虚构记录可复现过期记忆、跨用户和未来信息问题。真实 Agent 开关对照仍待测。
-- **[#12 配对统计](../analysis/README.md)**　可重算差值和缺失边界。公开摘要只能核对已公布的数字，无法独立认证原始请求。[#13 证据保管](https://github.com/hpoenixf/fundlix-eval/issues/13)仍待独立验证。
+- **[#7 记忆](../memory/README.md)**　Fundlix 本地模拟传输已核对 10 组虚构场景进入工具输入的记录版本。真实模型如何使用记忆仍待测。
+- **[#12 配对统计](../analysis/README.md)**　可重算差值和缺失边界。公开摘要只能核对已公布的数字，无法独立认证原始请求。[#13 证据保管](../custody/README.md)已有合成验签示例，实测记录仍待独立验证。
