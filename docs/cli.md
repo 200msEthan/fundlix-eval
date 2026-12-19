@@ -156,3 +156,5 @@ missing/active stays pending and failed or invalid is unscored. Results are priv
 one immutable file per original fingerprint, casebook and evaluator version in
 `live-scores/`. Repeated observations reuse that file. This is a local rule
 observer, not a hosted API, a stage deployment, an online judge or human review.
+
+Each scan checks question bytes, rubric, task list and Run bindings. A different valid batch returns BATCH_CHANGED. Inspect the files and restart observation for the new batch. Saved scores are checked against a fresh evaluation of each original. A mismatch leaves the file intact and marks that row INVALID_SAVED_SCORE.

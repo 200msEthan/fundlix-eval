@@ -11,7 +11,7 @@ const defaultCasebook = new URL('../examples/native/v1.4-cli-cases-v2.json',impo
 const digest = value => createHash('sha256').update(value).digest('hex');
 const check = (v, code) => { if (!v) throw Error(code); };
 const empty = {schema:'fundlix-eval-answers@1', answers:[]};
-const known = new Set(['pass','fail','blocked','unscored']);
+import { isDeepStrictEqual } from 'node:util';
 const errorCode = e => /^[A-Z0-9_]+$/.test(e.message) ? e.message : 'REPORT_UNAVAILABLE';
 async function commit(file, data) {
   const tmp = file + '.' + randomUUID() + '.partial';
@@ -35,7 +35,7 @@ async function batchCasebook(root, file) {
 }
 // This integration accepts pre-bound v2 ten-case smoke batches. It never
 // rebinds old captures, submits prompts, runs a judge, or changes prior snapshots.
-export async function observe(directory, {casebookFile}={}) {
+async function loadBatch(directory, {casebookFile}={}) {
   const root=await realpath(directory), reports=await regularDir(join(root,'reports'));
   const {doc:m}=await readJson(join(root,'manifest.json'));
   const {doc:tasks}=await readJson(join(root,'tasks.json'));
@@ -71,23 +71,42 @@ export async function observe(directory, {casebookFile}={}) {
     const binding={sourceType:m.sourceType,...id,caseVersion:c.version,rubricVersion:c.rubric.version,
       questionSha256:b.promptSha256,casebookSha256:bookHash,reportSha256:report.sha256,evaluator};
     const key=digest(JSON.stringify(binding)), file=join(scores,key+'.json');
-    async function saved() {
-      const {doc:r}=await readJson(file);
-      check(r.key===key && JSON.stringify(r.binding)===JSON.stringify(binding) && known.has(r.verdict) &&
-        (r.points===null || Number.isInteger(r.points)),'INVALID_SAVED_SCORE');
-      return {...id,state:r.verdict,points:r.points,key};
-    }
-    try { return await saved(); } catch(e) { if(e.code!=='ENOENT')throw e; }
     const {row,source}=project(b,report.doc,report.sha256);
     if(row.status==='pending')return {...id,state:'pending'};
     const result=evaluate({schema:book.schema,cases:[c]},{...empty,answers:[row]}).results[0];
-    await commit(file,{schema:'fundlix-observed-score@1',key,binding,answerSha256:source.answerSha256,
-      verdict:result.verdict,points:result.points,maximum:result.maximum});
-    return saved();
+    const expected={schema:'fundlix-observed-score@1',key,binding,answerSha256:source.answerSha256,
+      verdict:result.verdict,points:result.points,maximum:result.maximum};
+    let saved;
+    try { saved=await readJson(file); }
+    catch(e) {
+      if(e.code!=='ENOENT')throw e;
+      await commit(file,expected);
+      saved=await readJson(file);
+    }
+    check(isDeepStrictEqual(saved.doc,expected),'INVALID_SAVED_SCORE');
+    return {...id,state:result.verdict,points:result.points,key};
   }
+  return {reports,handle,manifest:m,tasks,bookHash};
+}
+
+export async function observe(directory, options={}) {
+  const initial=await loadBatch(directory,options);
+  const {reports,manifest,tasks,bookHash}=initial;
+  const invalid=(b,e)=>({caseId:b.caseId,runId:b.runId,state:'unscored',points:null,reason:errorCode(e)});
   return {reports,async reconcile() {
-    return Promise.all(m.cases.map(async (b,i)=>{try{return await handle(i);}
-      catch(e){return {caseId:b.caseId,runId:b.runId,state:'unscored',points:null,reason:errorCode(e)};}}));
+    // Check every frozen input again, even on timer-only scans. A new valid
+    // batch belongs to a new observer, never to this watch session.
+    let current;
+    try {
+      current=await loadBatch(directory,options);
+      check(current.reports===reports && current.bookHash===bookHash &&
+        isDeepStrictEqual(current.manifest,manifest) && isDeepStrictEqual(current.tasks,tasks),
+        'BATCH_CHANGED');
+    } catch(e) { return manifest.cases.map(b=>invalid(b,e)); }
+    return Promise.all(manifest.cases.map(async (b,i)=>{
+      try {return await current.handle(i);}
+      catch(e){return invalid(b,e);}
+    }));
   }};
 }
 // Timed reconciliation handles missed local filesystem notifications and persisted

@@ -150,3 +150,5 @@ node src/score-fundlix.mjs --regrade \
 没落盘或仍在执行标 pending；失败或不可信的原答标 unscored，不当零分。
 同一原答、题库与评分器版本只在私有 `live-scores/` 留一份结果。此入口只做本机规则评分，
 不代表预发工作台已接入，也不替代在线 Judge 或人工复核。
+
+常驻观察器每轮核对题面、评分规则、任务表和 Run 绑定。观察期间替换整套有效配置会返回 BATCH_CHANGED，先核查文件并为新批次重新启动观察器。已保存的分数会用原始报告复算，不一致时只将该题标为 INVALID_SAVED_SCORE，保留原文件。

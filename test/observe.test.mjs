@@ -147,3 +147,42 @@ test('rejects changed bytes, wrong order, short batch, duplicate IDs, old rubric
   await assert.rejects(observe(batch,{casebookFile:'linked.json'}),/INVALID_CASEBOOK_PATH/);
   assert.ok(!(await readdir(batch)).includes('live-scores'));
 });
+
+test('running watch detects stale and coherently replaced rubrics without publishing stale scores',async t=>{
+  const {batch,book,tasks,capture}=await context(t,true), events=[];
+  const stop=await start(batch,rows=>events.push(rows),{intervalMs:50,casebookFile});
+  try{
+    const waitFor=async reason=>{
+      for(let i=0;i<100 && events.at(-1)[0].reason!==reason;i++)await delay(20);
+      assert.equal(events.at(-1)[0].reason,reason);
+    };
+    book.cases[0].rubric.criteria[0].acceptedLines=['new standard'];
+    const bytes=JSON.stringify(book)+'\n';
+    await writeFile(join(batch,casebookFile),bytes);
+    await waitFor('INVALID_V2_BINDINGS');
+    await writeFile(join(batch,'tasks.json'),JSON.stringify({casebookSha256:hash(bytes),tasks}));
+    await capture(0,'Remaining: 285 tokens。');
+    await waitFor('BATCH_CHANGED');
+    assert.deepEqual(await readdir(join(batch,'live-scores')),[]);
+    assert.equal((await (await observe(batch,{casebookFile})).reconcile())[0].state,'fail');
+  }finally{await stop();}
+});
+
+test('recompute saved verdicts and refuse modified question bytes and Run bindings',async t=>{
+  const {batch,tasks,capture}=await context(t,true);
+  const observer=await observe(batch,{casebookFile});
+  await capture(0,'wrong');
+  const [first]=await observer.reconcile();
+  assert.equal(first.state,'fail');
+  const score=join(batch,'live-scores',first.key+'.json');
+  const doc=JSON.parse(await readFile(score));
+  await writeFile(score,JSON.stringify({...doc,verdict:'pass',points:doc.maximum}));
+  assert.equal((await observer.reconcile())[0].reason,'INVALID_SAVED_SCORE');
+  for(const file of ['tasks.json','manifest.json',tasks[0].questionFile]){
+    const path=join(batch,file),before=await readFile(path);
+    await writeFile(path,before.toString().replace(tasks[0].runId,'changed')+(file.endsWith('.txt')?'!':''));
+    const [row]=await observer.reconcile();
+    assert.equal(row.reason,file.endsWith('.txt')?'QUESTION_CHANGED':'INVALID_V2_BINDINGS');
+    await writeFile(path,before);
+  }
+});
