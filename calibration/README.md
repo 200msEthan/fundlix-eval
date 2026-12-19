@@ -26,3 +26,21 @@ node --test test/calibration.test.mjs
 在高风险项中，把参考答案为 contradicted 或 unsupported 的主张视为已确认问题。示例有 4 项，其中 3 项有稳定判断，1 项被误判为 supported，所以 falseClearance 为 1/3。另有 1 项判断为 indeterminate，1 项缺一次判定。将误放、未定和缺少稳定判断全部计入 missedOrUnresolved 得到 3/4。同步查看 unresolved 了解尚无参考答案的高风险项。空分母的比率和区间均为 null。Wilson 95% 区间只描述样本比例，相关改写不满足独立抽样假设。
 
 本目录只汇总已经绑定的票。原答与评语的采集和对账另见 [#47](https://github.com/hpoenixf/fundlix-eval/pull/47)。本工具没有接入该分支，也未把普通人工复核数据冒充独立留出集。
+
+## 给独立审阅者的单份表单
+
+用下面的命令生成含两条虚构回答的单文件页面。可直接在本地浏览器打开，不需要服务器或登录。页面不联系模型，不自动上传或保存进度。
+
+```sh
+umask 077
+out=$(mktemp -d)
+node calibration/form.mjs calibration/fictional-review.json > "$out/review.html"
+node --test test/independent-form.test.mjs
+printf '%s\n' "$out/review.html"
+```
+
+真实任务由协调人准备随机排序、去掉身份的材料。按示例提供 rubric 和 items。每项使用唯一的随机 ticket（24 位小写十六进制），task 包含必要的题面与证据，candidate 是原答，verdict 和 reason 均为空值。不要在题面或正文中放模型名称、评分或旁注。工具校验字段结构，无法识别文本里的暗示。页面本身含完整原答，应放在有权限保护的目录中。
+
+两人分别打开独立副本，逐题选择结论并写依据。未完成时也可以导出。确认文件已下载后再关页，下次在相同页面导入进度。导出文件 fundlix-independent-review@1 含整包摘要、按顺序排列的票号、判定和依据，依据可能含敏感信息。不得提交原始页面或个人批注。匹配摘要只能防止误用其他题包，无法认证审阅者身份。
+
+本表用于单人记录。协调人保留两份初判，核实来源、票号和依据后才进入仲裁。未填写的意见不计作正式判断。不能把两份同一人生成的文件当成独立审阅。
