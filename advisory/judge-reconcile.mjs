@@ -45,7 +45,7 @@ export function bindInputs(plan, planSha256, originals) {
   const raw = keyed(originals.items, 'itemId', 'ORIGINAL_ITEM_ID');
   require(raw.size === items.size, 'ORIGINAL_ITEM_SET');
   const caseCriteria = new Set();
-  const caseRuns = new Map();
+  const caseRuns = new Map(), runCases = new Map();
   for (const [itemId, binding] of items) {
     require(shape(binding, ['itemId','caseId','caseVersion','criterionId','runId','risk','answerSha256','sources']) &&
       [binding.caseId,binding.caseVersion,binding.criterionId,binding.runId].every(id) &&
@@ -56,6 +56,8 @@ export function bindInputs(plan, planSha256, originals) {
     caseCriteria.add(caseKey);
     const caseRun = JSON.stringify([binding.caseVersion,binding.runId,binding.answerSha256]);
     require(!caseRuns.has(binding.caseId) || caseRuns.get(binding.caseId) === caseRun, 'CASE_ANSWER_BINDING');
+    require(!runCases.has(binding.runId) || runCases.get(binding.runId) === binding.caseId, 'RUN_CASE_BINDING');
+    runCases.set(binding.runId, binding.caseId);
     caseRuns.set(binding.caseId, caseRun);
     const input = raw.get(itemId);
     require(shape(input, ['itemId','answer','sources']) && list(input.sources, 20), 'ORIGINAL_ITEM_SET');

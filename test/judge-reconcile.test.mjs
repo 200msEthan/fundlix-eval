@@ -128,3 +128,16 @@ test('multiple planned criteria may share one frozen original but may not reuse 
   duplicate.runId='swapped-run';
   assert.throws(()=>run(f),/^Error: CASE_ANSWER_BINDING$/);
 });
+
+test('a Run can support several criteria of one original but cannot serve two cases',()=>{
+  const f=makeFixture();
+  const [a,b]=f.plan.items;
+  b.runId=a.runId;
+  const bind=()=>bindInputs(f.plan,hash(JSON.stringify(f.plan)),f.originals);
+  assert.throws(bind,/RUN_CASE_BINDING/);
+  b.caseId=a.caseId;
+  b.criterionId='second-check';
+  b.answerSha256=a.answerSha256;
+  f.originals.items[1].answer=f.originals.items[0].answer;
+  assert.doesNotThrow(bind);
+});
