@@ -1,0 +1,56 @@
+# 用 Fundlix CLI 逐题采集和评分
+
+[已有横评数据](../pilot/results/MODELS.md)可以直接离线查看。以下为复现实验的源码命令，适用于 Node 24 及以上和 Git。无需 npm 全局安装。只使用公开虚构题，采集目录会含原答和本地项目数据，请置于仓库外并限制访问。
+
+## 先冻结
+
+从 Eval 仓库根目录执行。示例明确选择 Terra 和 Luna，每款各 30 题。只测一款时可去掉另一款。仅当命令行显式包含 astra 时才准备该型号。不要把已授权的凭据提供给未经审阅的代码。
+
+```sh
+umask 077
+work=$(mktemp -d)
+repo="$work/fundlix"
+state="$work/study"
+commit=f6f07c0ade981c93786b214d6100e4269978ffd7
+git clone https://github.com/hpoenixf/fundlix.git "$repo"
+git -C "$repo" checkout --detach "$commit"
+(cd "$repo" && npm ci --ignore-scripts --no-audit --no-fund)
+node integrations/study.mjs freeze "$state" "$repo" "$commit" terra luna > "$work/lock.json"
+pin=$(node -p 'require(process.argv[1]).studySha256' "$work/lock.json")
+node integrations/study.mjs status "$state" "$pin"
+printf 'work=%s\n' "$work"
+```
+
+保留工作目录与单独的 lock.json。每次 freeze 创建独立试验，不能覆盖原目录。它在无模型凭据的子进程中初始化 Project，绑定同一 Fundlix 提交、实际项目默认值、模型列表、题面、资料、判据、Run 和顺序。两模型逐题交换顺序，三模型轮换六种排列。服务端默认推理策略可能不同。没有额外设置推理档位、输出上限或执行时限。
+
+## 真实采集会产生费用
+
+下列命令仅在已有授权、已安全配置 ETF_OPENAI_API_KEY 的操作者环境执行。不要把密钥写入参数、题目或仓库。--live 表示同意向已选模型提交这些虚构题，并承担费用。只有 work 子进程接收该环境变量。项目初始化、提交、读回、统计和恢复都不需要把密钥传给 Fundlix。
+
+```sh
+node integrations/study.mjs first "$state" "$pin" "$repo" --live
+node integrations/study.mjs status "$state" "$pin"
+```
+
+first 为每个已选模型执行第 1 题。先核对输出。需要逐份推进时使用 next，批量完成其余位置时使用 rest。rest 只要求首题已占位，不依赖得分。已占位的 Run 不再发送。每份原答立即通过原生报告适配器校验并评分，逐题事件写到标准错误，汇总 JSON 写到标准输出。
+
+```sh
+node integrations/study.mjs next "$state" "$pin" "$repo" --live
+node integrations/study.mjs rest "$state" "$pin" "$repo" --live
+```
+
+## 中断与核验
+
+关闭原操作者后再恢复。同一目录使用一个操作者。已占位但未确认提交的条目保留，不自动重试。work 开始前已有记号，之后即使执行结果未知也只允许读取同一 Run 的 report。recover 不会运行 work，恢复得到的原答没有可信的完整延迟，保留 null。对仍在执行的 Run 可以稍后再次只读恢复。遇到型号、Run 或原答校验冲突，先检查原始证据，不替换或删除标记。无法确认的费用保留未知。
+
+```sh
+node integrations/study.mjs recover "$state" "$pin" "$repo"
+node integrations/study.mjs status "$state" "$pin"
+node integrations/study.mjs report "$state" "$pin" terra > "$work/terra.json"
+node integrations/study.mjs pair "$state" "$pin" terra luna > "$work/pair.json"
+node --test test/study.test.mjs
+```
+
+status、report 和 pair 仅读取本地文件。submitted 计 CLI 确认提交的任务，不推断远端调用成功或扣费。retrieved 计已核验原答，passed 计严格合格。pending 表示尚无最终评分快照。observedRequests 仅计带已核验同次响应诊断的记录。所有计划题保留在分母。若一组没有可核实的诊断，可能无法进行同条件配对，请分别读取单组报告并保留未知项。
+
+状态目录和独立锁定摘要用于检测本地内容漂移。操作者必须信任所执行的整个 checkout、工作目录、依赖及本机环境。哈希不能证明远端推理发生，也无法抵御能同时重写全部证据及锁定摘要的操作者。采集命令不发布原答、不执行 Judge、不修改十题候选流程或包接口。
