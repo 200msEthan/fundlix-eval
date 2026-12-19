@@ -66,6 +66,8 @@ node bin/fundlix-eval.mjs batch matrix examples/native/v1.4-cli-cases-v2.json \
 
 这是**实验计划，不是真实运行**。命令不会发题、切模型、读取凭据，也不证明运行条件实际没有变化。拿结果做判断前，请核对实际模型、提示词、工具权限和资料时点，再对题组与评分口径一致的原答用 `pair`。
 
+[使用自己的 Agent 回调采集和横评](https://github.com/hpoenixf/fundlix-eval/blob/main/docs/agent-matrix.md)
+
 ## 文档和贡献
 
 - [CLI 操作指南](docs/cli.zh-CN.md)：准备批次、导入原答、配对评分，以及如何不重发题地重评。
