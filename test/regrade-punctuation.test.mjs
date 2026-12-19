@@ -32,7 +32,7 @@ async function workspace(t) {
 }
 async function capturedBatch(t) {
   const dir = await workspace(t), batch = join(dir,'batch');
-  const { tasks } = await prepare(batch,'synthetic-v2');
+  const { tasks } = await prepare(batch,'synthetic-v2',undefined,'1');
   const reportPaths = [];
   for (const [i, task] of tasks.entries()) {
     const report = structuredClone(base);
@@ -127,10 +127,10 @@ test('regrade rejects unrelated v2 changes and refuses use of v2 as a replacemen
   await assert.rejects(stat(out),{code:'ENOENT'});
 });
 
-test('a fresh v2 batch uses prepare-v2, seals with v2 binding and scores directly without regrade', async t => {
+test('a fresh batch uses v2 by default, seals with v2 binding and scores directly without regrade', async t => {
   const dir = await workspace(t), batch = join(dir,'new-v2');
   const prep = path('../src/prepare-cli-smoke.mjs');
-  await exec(process.execPath,[prep,'prepare-v2',batch,'synthetic-new']);
+  await exec(process.execPath,[prep,'prepare',batch,'synthetic-new']);
   const m = await load(join(batch,'manifest.json'));
   assert.equal(m.cases.length,10);
   assert.ok(m.cases.every(r=>r.rubricVersion==='2' && r.caseVersion==='1'));

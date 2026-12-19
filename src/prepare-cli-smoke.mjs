@@ -31,7 +31,7 @@ async function loadBook(rubricVersion) {
   return { doc, sha256 };
 }
 
-export async function prepare(directory, prefix, originalRunId, rubricVersion = '1', sourceType = 'operator-capture', selection) {
+export async function prepare(directory, prefix, originalRunId, rubricVersion = originalRunId === undefined ? '2' : '1', sourceType = 'operator-capture', selection) {
   require(['operator-capture', 'synthetic-fixture'].includes(sourceType), 'INVALID_SOURCE_TYPE');
   require(validPrefix(prefix) && (originalRunId === undefined || validRunId(originalRunId)), 'INVALID_RUN_ID');
   require(rubricVersion === '1' || originalRunId === undefined, 'V2_REQUIRES_NEW_RUNS');
@@ -111,7 +111,8 @@ async function main([command, directory, ...rest]) {
     const {tasks,casebookSha256}=await prepare(directory,rest[0],undefined,selection.rubricVersion,'operator-capture',selection);
     console.log('Prepared '+tasks.length+' frozen selections. casebook SHA-256: '+casebookSha256+'. No model was called.');
   } else if ((command === 'prepare' && [1, 2].includes(rest.length)) || (command === 'prepare-v2' && rest.length === 1)) {
-    const version = command === 'prepare-v2' ? '2' : '1';
+    // A supplied original run identifies the legacy bridge; fresh submissions use v2.
+    const version = rest.length === 2 ? '1' : '2';
     const { tasks, casebookSha256 } = await prepare(directory, rest[0], rest[1], version);
     console.log('Prepared ' + tasks.length + ' frozen questions. casebook SHA-256: ' + casebookSha256);
     console.log('Use tasks.json for question paths and Run IDs. No model was called.');

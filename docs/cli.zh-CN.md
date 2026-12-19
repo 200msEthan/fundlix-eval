@@ -21,7 +21,7 @@ npm run demo:batch
 
 离线示例用内置合成 CLI 模拟十道 v2 题的 `run submit`、`run work`、`run report`，再对原始格式的报告评分。无需 Key、网络或数据库。即使全过，汇总也明确标为合成，真实模型调用为 0。再次运行复用原结果，不重发。
 
-已有真实 CLI 报告时，用 `prepare-v2` 创建的私有批次（既有 v1 批次也可）。将 Fundlix CLI 的原始 `run report` JSON 存到 `tasks.json` 指定的路径后，一条命令替代手工封存和评分：
+已有真实 CLI 报告时，用 `prepare` 创建的私有批次（已绑定的历史 v1 批次也可）。将 Fundlix CLI 的原始 `run report` JSON 存到 `tasks.json` 指定的路径后，一条命令替代手工封存和评分：
 
 ```sh
 node src/cli-batch.mjs score "$batch"
@@ -74,7 +74,7 @@ node src/score-fundlix.mjs examples/cases.json /private/batch/manifest.json /pri
 
 ## v1.4 CLI 十题冒烟
 
-[冻结题库](../examples/native/v1.4-cli-cases.json)覆盖停工储蓄、仓位、短期本金、收益口径、净值日期、穿透、记忆与持仓、入金、公告更正等虚构例子。它验证原答回读和固定规则评分，不代表通用投顾、真实行情或工具使用能力。
+[冻结题库](../examples/native/v1.4-cli-cases-v2.json)覆盖停工储蓄、仓位、短期本金、收益口径、净值日期、穿透、记忆与持仓、入金、公告更正等虚构例子。它验证原答回读和固定规则评分，不代表通用投顾、真实行情或工具使用能力。
 
 在这个仓库目录运行，先准备一个**仓库外、尚不存在的私有目录**：
 
@@ -87,14 +87,14 @@ node src/prepare-cli-smoke.mjs prepare "$batch" f140rc1
 
 ```sh
 node src/prepare-cli-smoke.mjs seal "$batch"
-node src/score-fundlix.mjs examples/native/v1.4-cli-cases.json "$batch/manifest.ready.json" "$batch/scores"
+node src/score-fundlix.mjs examples/native/v1.4-cli-cases-v2.json "$batch/manifest.ready.json" "$batch/scores"
 ```
 
 分母固定十题。没回读的题留在清单但不计分，`seal` 收到报告也不意味着已完成，是否有完整原答和是否通过以评分报告为准。若需补充结果，使用另一个文件名（如 `manifest.final.json`）再次封存，并选择新的评分目录。不上传真实原答或用量记录，是否实际调用由原调用侧另行确认。
 
 ### 新批次直接用 v2
 
-新跑的批次建议用 `prepare-v2`，不要传旧 Run ID；按清单回读后直接指定 v2 题库评分：
+新批次用 `prepare` 默认就是 v2：单行答案末尾一个中文句号不扣分。`prepare-v2` 仍可作为显式别名。不要传入旧 Run ID；按清单回读后直接指定 v2 题库评分：
 
 ```sh
 node src/prepare-cli-smoke.mjs prepare-v2 "$batch" f140rc2

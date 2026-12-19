@@ -21,7 +21,7 @@ npm run demo:batch
 
 The offline demonstration takes all ten frozen v2 questions through the bundled synthetic CLI's `run submit`, `run work`, and `run report` shapes, then scores their reports. It uses no API key, network, database or external model. Output is explicitly synthetic even when all ten pass. Run it again to reuse the same result rather than submit again.
 
-For reports from the real Fundlix CLI, use the private directory already created by `prepare-v2` (or `prepare` for an existing v1 batch). Save original `run report` JSON at the paths listed in `tasks.json`, then replace the manual seal and score steps with:
+For reports from the real Fundlix CLI, use the private directory created by `prepare` (or an existing, already-bound v1 directory). Save original `run report` JSON at the paths listed in `tasks.json`, then replace the manual seal and score steps with:
 
 ```sh
 node src/cli-batch.mjs score "$batch"
@@ -74,7 +74,7 @@ The optional **new** output directory receives `result.md`, `result.json` and `p
 
 ## Ten-case v1.4 CLI smoke
 
-The [frozen smoke casebook](../examples/native/v1.4-cli-cases.json) tests short, fictional wealth and research scenarios with exact answer rules. It exercises original answer delivery and scoring, not general financial advice, file or data tools, or portfolio suitability.
+The [frozen smoke casebook](../examples/native/v1.4-cli-cases-v2.json) tests short, fictional wealth and research scenarios with exact answer rules. It exercises original answer delivery and scoring, not general financial advice, file or data tools, or portfolio suitability.
 
 From this repo, create a fresh **private** batch directory outside the checkout before you submit:
 
@@ -87,14 +87,14 @@ The `tasks.json` file lists the Run IDs, exact UTF-8 question files (no extra ne
 
 ```sh
 node src/prepare-cli-smoke.mjs seal "$batch"
-node src/score-fundlix.mjs examples/native/v1.4-cli-cases.json "$batch/manifest.ready.json" "$batch/scores"
+node src/score-fundlix.mjs examples/native/v1.4-cli-cases-v2.json "$batch/manifest.ready.json" "$batch/scores"
 ```
 
 The denominator stays ten even if reports are missing. `seal` does not certify that a capture is complete; the grader checks original text and reports per-case status. For another score snapshot, seal to a new basename such as `manifest.final.json` and use a new output directory. Keep actual captures and usage records private. The preparation helper and Eval do not attest to a provider call.
 
 ### Prepare a new v2 batch
 
-For new runs, use `prepare-v2` instead of `prepare`; never pass a prior Run ID to it. After saving the reports at the paths listed in `tasks.json`, seal and score directly with the v2 casebook:
+For new runs, `prepare` now selects v2: one final Chinese full stop does not cost a point. `prepare-v2` remains an equivalent explicit alias. Do not pass a prior Run ID for a new batch. After saving the reports at the paths listed in `tasks.json`, seal and score directly with the v2 casebook:
 
 ```sh
 node src/prepare-cli-smoke.mjs prepare-v2 "$batch" f140rc2

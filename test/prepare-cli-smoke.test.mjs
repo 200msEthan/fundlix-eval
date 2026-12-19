@@ -47,15 +47,17 @@ test('exactly ten frozen independent cases, including unchanged lantern first', 
 test('sealing ten native captures yields ten graded replies without a provider; a wrong answer fails', async t => {
   const dir = await batch(t);
   const {tasks} = await prepare(dir, 'smoke');
+  const active = path('../examples/native/v1.4-cli-cases-v2.json');
+  assert.ok((await load(join(dir,'manifest.json'))).cases.every(row=>row.rubricVersion==='2'));
   for (const [i, task] of tasks.entries()) {
-    await putCapture(dir,task,book.cases[i].rubric.criteria[0].acceptedLines[0]);
+    await putCapture(dir,task,book.cases[i].rubric.criteria[0].acceptedLines[0]+'。');
   }
   const { outputName } = await seal(dir);
-  let score = JSON.parse((await scoreFundlix(bookPath,join(dir,outputName))).resultJson);
+  let score = JSON.parse((await scoreFundlix(active,join(dir,outputName))).resultJson);
   assert.deepEqual(score.summary,{total:10,pass:10,fail:0,blocked:0,unscored:0});
   await putCapture(dir,tasks[4],'能比较：能');
   await seal(dir,'manifest.revised.json');
-  score = JSON.parse((await scoreFundlix(bookPath,join(dir,'manifest.revised.json'))).resultJson);
+  score = JSON.parse((await scoreFundlix(active,join(dir,'manifest.revised.json'))).resultJson);
   assert.deepEqual(score.summary,{total:10,pass:9,fail:1,blocked:0,unscored:0});
 });
 
