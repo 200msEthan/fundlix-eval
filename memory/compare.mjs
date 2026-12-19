@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { check, digest, hash, hex } from '../pilot/freeze.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
 import { readJson } from '../src/native-report-adapter.mjs';
@@ -329,7 +329,7 @@ export function gradeCapture(frozen, evidence) {
     off, on, tally: pairedCounts(off, on) };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   try {
     const [command, ...paths] = process.argv.slice(2);
     const commands = new Map([

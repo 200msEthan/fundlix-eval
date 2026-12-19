@@ -1,5 +1,5 @@
 // Advisory replay of structured observations. No tool invocation or scoring mutation.
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { check, digest, suite } from '../pilot/freeze.mjs';
 import { validate } from '../pilot/evidence.mjs';
 import { readJson } from '../src/native-report-adapter.mjs';
@@ -228,7 +228,7 @@ export function inspect(frozen, evidence, declaration, observations) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   const paths = process.argv.slice(2);
   check(paths.length === 4, 'USAGE');
   const docs = await Promise.all(paths.map(async (p) => (await readJson(p)).doc));

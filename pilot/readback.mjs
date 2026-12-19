@@ -1,6 +1,6 @@
 // Public projections are recomputed from a plan and its private evidence.
 import { isDeepStrictEqual } from 'node:util';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
 import { readJson } from '../src/native-report-adapter.mjs';
 import { check, digest, suite, suiteSha256 } from './freeze.mjs';
@@ -51,7 +51,7 @@ export function verify(frozen, evidence, saved) {
     planned: expected.rows.length, attestation: null };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   try {
     const [command, ...paths] = process.argv.slice(2);
     check((command === 'export' && paths.length === 2) ||

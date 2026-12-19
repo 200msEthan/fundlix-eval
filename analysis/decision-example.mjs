@@ -1,4 +1,4 @@
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { demo } from '../pilot/cli.mjs';
 import { check, hash, suite } from '../pilot/freeze.mjs';
 import { grade } from '../pilot/report.mjs';
@@ -25,5 +25,5 @@ export function example(scenario, side) {
   return grade(frozen, evidence).report;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+if (isMain(import.meta))
   process.stdout.write(selectionJson(example(...process.argv.slice(2))));

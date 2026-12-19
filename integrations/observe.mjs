@@ -2,8 +2,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { watch } from 'node:fs';
 import { link, lstat, mkdir, readFile, realpath, unlink, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { isMain } from '../src/is-main.mjs';
 import { readJson, project } from '../src/native-report-adapter.mjs';
 import { evaluate, terminalZhPeriodMode } from '../src/evaluate.mjs';
 const evaluator = 'published-rules@1';
@@ -128,7 +128,7 @@ export async function start(directory, emit, {intervalMs=5000,casebookFile}={}) 
   try { await kick(); } catch(e) { await close(); throw e; }
   return close;
 }
-if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+if (isMain(import.meta)) {
   const [mode,batch,...extra]=process.argv.slice(2);
   try {
     check(batch && (extra.length===0 || (extra.length===2 && extra[0]==='--casebook')) &&

@@ -1,8 +1,9 @@
 // Offline scoring of the original text returned by Fundlix's public run report CLI.
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { adaptManifest, readJson } from './native-report-adapter.mjs';
 import { evaluate, terminalZhPeriodMode, toMarkdown } from './evaluate.mjs';
@@ -87,7 +88,7 @@ async function main(args) {
   }
   process.stdout.write(markdown);
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta)) {
   main(process.argv.slice(2)).catch(error => {
     const errorCode = error?.code === 'EEXIST' ? 'OUTPUT_MUST_BE_NEW'
       : /^[A-Z_]+$/.test(error?.message) ? error.message : 'INVALID_INPUT_OR_OUTPUT';

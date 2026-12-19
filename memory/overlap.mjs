@@ -1,5 +1,5 @@
 // A value that appears in both stages is observable. Its causal source is not.
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { answerRevision, compare, gradeCapture } from './compare.mjs';
 import { check, digest } from '../pilot/freeze.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
@@ -71,7 +71,7 @@ export function overlap(input, capture) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   try {
     const paths = process.argv.slice(2);
     check(paths.length === 1 || paths.length === 2, 'USAGE');

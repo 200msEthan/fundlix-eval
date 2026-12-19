@@ -1,6 +1,6 @@
 // Compare a separately recorded submission sequence with frozen tickets.
 // Neither the order of saved answers nor completion timestamps prove submission order.
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { compareRoutes } from './routes.mjs';
 import { gradeCapture } from '../memory/compare.mjs';
 import { check, digest } from '../pilot/freeze.mjs';
@@ -59,7 +59,7 @@ export function auditOrder(plan, capture, journal = null) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   try {
     const paths = process.argv.slice(2);
     check(paths.length === 2 || paths.length === 3, 'USAGE');

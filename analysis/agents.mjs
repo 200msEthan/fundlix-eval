@@ -1,7 +1,7 @@
 // Descriptive cross-harness comparison. Unlike a controlled pilot pair,
 // the system prompts, collection dates and default settings may differ.
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { check, digest, groups, hash, plan, suite, suiteSha256 } from '../pilot/freeze.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
 import { planMatrix } from '../src/comparison-matrix.mjs';
@@ -80,5 +80,5 @@ export function agentHistory(data = load('opencode'), baseline = load('models'))
     rows: { fundlix: a.rows, opencode: b.rows }
   };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+if (isMain(import.meta))
   process.stdout.write(selectionJson(agentHistory()));

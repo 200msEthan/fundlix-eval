@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { mkdir, open, realpath, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 const MAX_JSON = 2 * 1024 * 1024;
 const MANIFEST = 'fundlix-cli-report-manifest@1';
@@ -130,7 +130,7 @@ async function main(args) {
   process.stdout.write('Wrote answers.json and provenance.json (offline; no usage inferred).\n');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta)) {
   main(process.argv.slice(2)).catch((error) => {
     const code = typeof error?.message === 'string' && /^[A-Z_]+$/.test(error.message)
       ? error.message : error?.code === 'EEXIST' ? 'OUTPUT_MUST_BE_NEW' : 'FILE_UNAVAILABLE';

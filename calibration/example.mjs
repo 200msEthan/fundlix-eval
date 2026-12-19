@@ -1,4 +1,4 @@
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { digest, hash, check } from '../pilot/freeze.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
 
@@ -61,7 +61,7 @@ export function example() {
   };
   return { plan, votes };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   const key = process.argv[2];
   check(['plan', 'votes'].includes(key), 'USAGE');
   process.stdout.write(selectionJson(example()[key]));

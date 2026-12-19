@@ -1,5 +1,5 @@
 // Synthetic policy rehearsal only. Consume graded rows, never original answers.
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { check, digest, hash, hex, plan, suite, suiteSha256 } from '../pilot/freeze.mjs';
 import { unknown } from '../pilot/evidence.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
@@ -102,7 +102,7 @@ export function decide(left, right) {
   return { ...base, overall, highRisk, decision, reasons };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   try {
     const paths = process.argv.slice(2);
     check(paths.length === 2, 'USAGE');

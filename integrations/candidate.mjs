@@ -5,7 +5,8 @@ import { renameSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFil
 import { isDeepStrictEqual } from 'node:util';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { adaptManifest, readJson } from '../src/native-report-adapter.mjs';
 import { evaluate } from '../src/evaluate.mjs';
 
@@ -281,7 +282,7 @@ export async function main([mode, checkout, example, ...flags]) {
   return gateExit(summary, flags.length > 0);
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (isMain(import.meta)) {
   try {
     process.exitCode = await main(process.argv.slice(2));
   } catch (e) {

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { agentHistory } from './agents.mjs';
 import { study } from './paired.mjs';
 import { check, digest, suite, suiteSha256 } from '../pilot/freeze.mjs';
@@ -105,5 +105,5 @@ export async function localView(dir, pin, left, right) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+if (isMain(import.meta))
   process.stdout.write(render());
