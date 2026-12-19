@@ -4,6 +4,8 @@
 
 **用自己的题库评测任意 Agent、脚本或人工答复。** Eval 按整行答案和禁用短语评分，生成逐题 JSON 和 Markdown。独立使用只需 Node.js 22+，无需 Fundlix 仓库、Runtime、数据库、账户、模型密钥或第三方依赖。
 
+[Fundlix 2.0 题库](docs/roadmap-2.0.md)含 64 道可自动判分题和 8 道开放复核题。可从本仓库离线导出全量问题，或按 3 + 3 + 4 冻结十题。
+
 ## 先离线跑一次
 
 安装独立版本后，运行 `npx fundlix-eval` 即可体验。下方仓库示例中的 `node bin/fundlix-eval.mjs` 也可以换成 `npx fundlix-eval`。

@@ -10,10 +10,12 @@ const cwd = mkdtempSync(join(tmpdir(), 'fundlix consumer '));
 const run = (file, ...args) => execFileSync(file, args, { cwd, encoding: 'utf8', stdio: 'pipe' });
 try {
   const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', cwd]));
-  const fixtures = ['pilot/finance-v1', 'release/request', 'release/changes', 'answers', 'cases', 'native/agent-model-matrix', 'native/frozen-strata', 'native/lantern.report',
+  const fixtures = ['roadmap/fundlix-2.0-v1', 'roadmap/review-2.0-v1',
+    'pilot/finance-v1', 'release/request', 'release/changes', 'answers', 'cases', 'native/agent-model-matrix', 'native/frozen-strata', 'native/lantern.report',
     'native/manifest', 'native/v1.4-cli-cases', 'native/v1.4-cli-cases-v2'];
   const allowed = new Set(['LICENSE', 'README.md', 'README.zh-CN.md', 'index.d.ts', 'core.d.ts', 'index.mjs',
     'pilot/README.md', 'pilot/cli.mjs', 'pilot/freeze.mjs', 'pilot/evidence.mjs', 'pilot/report.mjs',
+    'examples/roadmap/prepare.mjs', 'docs/roadmap-2.0.md',
     'integrations/candidate.mjs', 'docs/candidate.md', 'docs/cli.md', 'docs/cli.zh-CN.md',
     'package.json', 'bin/fundlix-eval.mjs', ...fixtures.map(name => 'examples/' + name + '.json')]);
   for (const path of allowed) assert.ok(pack.files.some(f => f.path === path), path);
@@ -45,6 +47,11 @@ try {
   assert.equal(batch.total, 10);
   assert.equal(batch.provider.realRequests, 0);
   const base = 'node_modules/@fundlix/eval/examples/';
+  const roadmap = base + 'roadmap/';
+  assert.equal(JSON.parse(cli('questions', roadmap + 'fundlix-2.0-v1.json')).length, 64);
+  run(process.execPath, roadmap + 'prepare.mjs', 'preview', 'rc1',
+    'cash-floor', 'pension-pause', 'nav-match', 'run-resume');
+  assert.equal(JSON.parse(cli('questions', 'preview/ten.json')).length, 10);
   const book = base + 'native/v1.4-cli-cases-v2.json';
   writeFileSync(join(cwd, 'selection.json'), cli('batch','freeze',book,base+'native/frozen-strata.json','matrix-demo'));
   const matrix = JSON.parse(cli('batch','matrix',book,'selection.json',base+'native/agent-model-matrix.json'));
