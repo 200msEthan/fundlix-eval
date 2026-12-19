@@ -52,6 +52,20 @@ Replace the example callback with `({ prompt }) => myAgent(prompt)` returning te
 
 **Evidence that stays intact:** bind the original question and rubric before execution. Missing, pending and failed attempts stay in the denominator and unscored points remain `null`, not zero. Do not retry low scores, overwrite old snapshots, or mix synthetic and real data. A rule veto is independent of points. Hashes show consistency, not paid usage or provider authenticity; use the verdict in `result.json`, not the process exit code.
 
+## Plan comparisons across Agents and models
+
+Freeze one question set, then create a [matrix configuration](examples/native/agent-model-matrix.json). Give each candidate a unique ID, an Agent ID and a provider-qualified model ID. Reuse the selected questions for every candidate:
+
+```sh
+node bin/fundlix-eval.mjs batch freeze examples/native/v1.4-cli-cases-v2.json examples/native/frozen-strata.json matrix-demo > selection.json
+node bin/fundlix-eval.mjs batch matrix examples/native/v1.4-cli-cases-v2.json \
+  selection.json examples/native/agent-model-matrix.json --markdown
+```
+
+Omit `--markdown` for JSON, including the selection fingerprint and a `runPrefix` for each candidate. Pass each prefix and the same `selection.json` to `prepare-frozen`, once per candidate. The example plans 20 answers (four candidates × five questions), four single-factor comparisons and two excluded pairs with both factors changed. Save each candidate's answers once; the same saved batch can be used in more than one pair.
+
+This is a **plan, not a run**. It does not start or switch a model, load credentials, or establish that settings actually stayed fixed. Before interpreting differences, verify the actual model, prompt, tool permissions, and data cutoff. Use `pair` only with the appropriate saved results and matching selection and rubric.
+
 ## Docs & contribution
 
 - [CLI guide](docs/cli.md): prepare, score and pair batches; run a versioned regrade without submitting again.

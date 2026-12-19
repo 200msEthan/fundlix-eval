@@ -10,7 +10,7 @@ const cwd = mkdtempSync(join(tmpdir(), 'fundlix consumer '));
 const run = (file, ...args) => execFileSync(file, args, { cwd, encoding: 'utf8', stdio: 'pipe' });
 try {
   const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', cwd]));
-  const fixtures = ['pilot/finance-v1', 'release/request', 'release/changes', 'answers', 'cases', 'native/frozen-strata', 'native/lantern.report',
+  const fixtures = ['pilot/finance-v1', 'release/request', 'release/changes', 'answers', 'cases', 'native/agent-model-matrix', 'native/frozen-strata', 'native/lantern.report',
     'native/manifest', 'native/v1.4-cli-cases', 'native/v1.4-cli-cases-v2'];
   const allowed = new Set(['LICENSE', 'README.md', 'README.zh-CN.md', 'index.d.ts', 'core.d.ts', 'index.mjs',
     'pilot/README.md', 'pilot/cli.mjs', 'pilot/freeze.mjs', 'pilot/evidence.mjs', 'pilot/report.mjs',
@@ -45,6 +45,11 @@ try {
   assert.equal(batch.total, 10);
   assert.equal(batch.provider.realRequests, 0);
   const base = 'node_modules/@fundlix/eval/examples/';
+  const book = base + 'native/v1.4-cli-cases-v2.json';
+  writeFileSync(join(cwd, 'selection.json'), cli('batch','freeze',book,base+'native/frozen-strata.json','matrix-demo'));
+  const matrix = JSON.parse(cli('batch','matrix',book,'selection.json',base+'native/agent-model-matrix.json'));
+  assert.equal(matrix.plannedResultSlots,20);
+  assert.equal(matrix.comparisons.filter(c=>c.factor==='agent').length,2);
   cli('evaluate', base + 'cases.json', base + 'answers.json', 'plain');
   run(process.execPath, '--input-type=module', '-e', `
     import assert from 'node:assert/strict';

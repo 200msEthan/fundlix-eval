@@ -52,6 +52,20 @@ console.log(toMarkdown(report));
 
 **保留证据。** 先绑定原题和规则，再执行。待处理、失败、缺失都留在分母，未计分写 `null`，不是零分。低分不自动重试，不覆盖历史快照，合成样例和真实回读不混算。红线独立于分数。摘要只校验字节一致，不能证明付费调用或供应商身份；是否通过看 `result.json` 的裁决，不看命令是否正常退出。
 
+## 规划多 Agent、多模型横评
+
+先冻结一份题组，再写一份[实验矩阵配置](examples/native/agent-model-matrix.json)。每个候选填一个唯一编号、Agent 标识及带提供方前缀的模型标识；所有候选共用原 `selection.json`。
+
+```sh
+node bin/fundlix-eval.mjs batch freeze examples/native/v1.4-cli-cases-v2.json examples/native/frozen-strata.json matrix-demo > selection.json
+node bin/fundlix-eval.mjs batch matrix examples/native/v1.4-cli-cases-v2.json \
+  selection.json examples/native/agent-model-matrix.json --markdown
+```
+
+去掉 `--markdown` 可查看 JSON，包括题组指纹和每个候选的 `runPrefix`。将各自的前缀和同一份 `selection.json` 交给 `prepare-frozen`，每个候选准备一次。示例用 2 个 Agent、2 个模型测同样的 5 道题，共计划 20 份原答；4 组只改变一个因素，另外 2 组同时换了 Agent 和模型，不用来归因。每份原答保存一次，就可用于多组对照。
+
+这是**实验计划，不是真实运行**。命令不会发题、切模型、读取凭据，也不证明运行条件实际没有变化。拿结果做判断前，请核对实际模型、提示词、工具权限和资料时点，再对题组与评分口径一致的原答用 `pair`。
+
 ## 文档和贡献
 
 - [CLI 操作指南](docs/cli.zh-CN.md)：准备批次、导入原答、配对评分，以及如何不重发题地重评。
