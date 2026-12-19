@@ -12,7 +12,7 @@ try {
   const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', cwd]));
   const fixtures = ['pilot/finance-v1', 'release/request', 'release/changes', 'answers', 'cases', 'native/frozen-strata', 'native/lantern.report',
     'native/manifest', 'native/v1.4-cli-cases', 'native/v1.4-cli-cases-v2'];
-  const allowed = new Set(['LICENSE', 'README.md', 'README.zh-CN.md', 'index.d.ts', 'index.mjs',
+  const allowed = new Set(['LICENSE', 'README.md', 'README.zh-CN.md', 'index.d.ts', 'core.d.ts', 'index.mjs',
     'pilot/README.md', 'pilot/cli.mjs', 'pilot/freeze.mjs', 'pilot/evidence.mjs', 'pilot/report.mjs',
     'integrations/candidate.mjs', 'docs/candidate.md', 'docs/cli.md', 'docs/cli.zh-CN.md',
     'package.json', 'bin/fundlix-eval.mjs', ...fixtures.map(name => 'examples/' + name + '.json')]);
@@ -58,6 +58,33 @@ try {
     assert.throws(() => evaluate({}, {}), TypeError);
     const native = await scoreFundlix(base+'cases.json', base+'native/manifest.json');
     assert.equal(JSON.parse(native.resultJson).summary.pass, 1);
+  `);
+  // Strip every optional integration from the temporary installation, then
+  // repeat the public workflow with only the standalone assets available.
+  const installed = join(cwd, 'node_modules/@fundlix/eval');
+  for (const path of ['integrations', 'pilot', 'examples/native', 'examples/pilot', 'examples/release',
+    'src/score-fundlix.mjs', 'src/native-report-adapter.mjs', 'src/prepare-cli-smoke.mjs',
+    'src/cli-batch.mjs', 'src/demo-fundlix-cli.mjs', 'src/frozen-selection.mjs']) {
+    rmSync(join(installed, path), { recursive: true });
+  }
+  assert.match(cli(), /Cases: 6 · Pass: 1 · Fail: 1 · Blocked: 1 · Unscored: 3/);
+  for (const name of ['cases', 'answers']) writeFileSync(join(cwd, name + '.json'), cli('--example', name));
+  const prompts = JSON.parse(cli('questions', 'cases.json'));
+  assert.equal(prompts.length, 6);
+  assert.ok(prompts.every(q => !('rubric' in q)));
+  assert.throws(() => cli('--example', '../package'), error => error.status !== 0);
+  cli('evaluate', 'cases.json', 'answers.json', 'standalone');
+  run(process.execPath, '--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import { readFileSync } from 'node:fs';
+    import { evaluate } from '@fundlix/eval';
+    import { runEvaluation } from '@fundlix/eval/core';
+    const read = path => JSON.parse(readFileSync(path));
+    const book = read('cases.json');
+    assert.deepEqual(evaluate(book, read('answers.json')), read('standalone/result.json'));
+    const { answers, report } = await runEvaluation(book, q => q.caseId === 'seed-bank' ? 'Shortage: 12 tokens' : 'unknown');
+    assert.equal(report.summary.pass, 1);
+    assert.deepEqual(evaluate(book, answers), report);
   `);
   console.log(pack.id, pack.integrity, 'CLI and ESM passed');
   retain(pack, cwd);
