@@ -84,8 +84,13 @@ function score(mode, input) {
       Array.isArray(input.observations),
     'PLAN_BINDING'
   );
+  return { planSha256: input.planSha256, inputSha256: digest(input),
+    ...summarize(mode, input.observations) };
+}
+
+function summarize(mode, items) {
   const observations = new Map();
-  for (const row of input.observations) {
+  for (const row of items) {
     check(
       exact(row, ['id', 'retrieved', 'answer', 'latencyMs', 'costMicrosUsd']) &&
         tasks.some((t) => t.id === row.id) &&
@@ -156,8 +161,6 @@ function score(mode, input) {
   const sum = costs.reduce((a, b) => a + b, 0);
   check(Number.isSafeInteger(sum), 'COST_OVERFLOW');
   return {
-    planSha256: input.planSha256,
-    inputSha256: digest(input),
     rows,
     summary: {
       planned: rows.length,
@@ -187,6 +190,51 @@ function score(mode, input) {
   };
 }
 
+// The fixture transport observes retrieval only. Never supply simulated replies
+// for these rows, or treat zero observed answers as a measured accuracy of zero.
+export function retrievalReport(capture) {
+  check(
+    exact(capture, ['schema', 'revision', 'suiteSha256', 'modelCalls', 'semanticQuality', 'rows']) &&
+      capture.schema === 'fundlix-memory-runtime-fixture@1' &&
+      capture.revision === 'f6f07c0ade981c93786b214d6100e4269978ffd7' &&
+      capture.suiteSha256 === suiteSha256 && capture.modelCalls === 0 &&
+      capture.semanticQuality === 'unmeasured' && Array.isArray(capture.rows),
+    'RUNTIME_BINDING'
+  );
+  for (const r of capture.rows) {
+    const t = tasks.find(x => x.id === r?.id);
+    check(t && exact(r, ['id', 'expected', 'ownerSelected', 'off', 'on']) &&
+      r.ownerSelected === (t.owner !== null) &&
+      digest(r.expected) === digest(t.expected ? [t.expected.id] : []), 'RUNTIME_TASK');
+  }
+  const report = {
+    schema: 'fundlix-memory-retrieval@1', suiteSha256, revision: capture.revision,
+    population: 'runtime-fixture', captureSha256: digest(capture),
+    modelCalls: 0, semanticQuality: 'unmeasured'
+  };
+  for (const mode of modes) {
+    const { rows, summary } = summarize(mode, capture.rows.map(r => ({
+      id: r.id, retrieved: r[mode], answer: null, latencyMs: null, costMicrosUsd: null
+    })));
+    const { planned, knownRetrieval, recall, inappropriateRetrieval, retrievalWithoutNeed,
+      foreignRetrieval } = summary;
+    const observed = rows.filter(r => r.knownRetrieval);
+    report[mode] = {
+      planned, knownRetrieval, recall, inappropriateRetrieval, retrievalWithoutNeed, foreignRetrieval,
+      staleRetrieval: ratio(observed.filter(r => r.staleRetrieval).length, observed.length),
+      futureRetrieval: ratio(observed.filter(r => r.futureRetrieval).length, observed.length),
+      answered: 0, accuracy: null, correctWithRecall: null, justifiedAbstention: null,
+      latencyMs: null, costMicrosUsd: null,
+      rows: rows.map(({ id, needsMemory, knownRetrieval, hit, inappropriateRetrieval,
+        staleRetrieval, futureRetrieval, foreignRetrieval }) => ({
+        id, needsMemory, knownRetrieval, hit, inappropriateRetrieval, staleRetrieval,
+        futureRetrieval, foreignRetrieval, correctWithRecall: null
+      }))
+    };
+  }
+  return report;
+}
+
 export function compare(input) {
   check(exact(input, modes), 'INVALID_PAIR');
   const off = score('off', input.off),
@@ -213,8 +261,9 @@ export function compare(input) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [command, file, ...rest] = process.argv.slice(2);
   check(
-    !rest.length && ((command === 'example' && !file) || (command === 'compare' && file)),
+    !rest.length && ((command === 'example' && !file) || (['compare', 'retrieval'].includes(command) && file)),
     'USAGE'
   );
-  process.stdout.write(selectionJson(file ? compare((await readJson(file)).doc) : example()));
+  const evaluate = command === 'retrieval' ? retrievalReport : compare;
+  process.stdout.write(selectionJson(file ? evaluate((await readJson(file)).doc) : example()));
 }

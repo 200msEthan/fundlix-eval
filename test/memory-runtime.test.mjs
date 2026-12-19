@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { timeline, observe } from '../memory/runtime.mjs';
-import { suiteSha256 } from '../memory/compare.mjs';
+import { retrievalReport, suiteSha256 } from '../memory/compare.mjs';
 
 test('apply corrections before searches, forgetting only the expiring setting', () => {
   assert.deepEqual(
@@ -82,5 +82,50 @@ test('published runtime observations cover all ten pairs without model-quality c
       off: [],
       ownerSelected: r.id !== 'ambiguous'
     });
+  }
+});
+
+const capture = () => JSON.parse(readFileSync(new URL('../memory/runtime-result.json', import.meta.url)));
+
+test('runtime retrieval denominators exclude all simulated answers', () => {
+  const result = retrievalReport(capture());
+  assert.deepEqual(result.on.recall, {hits: 7, of: 7, rate: 1});
+  assert.equal(result.off.recall.hits, 0);
+  assert.equal(result.on.retrievalWithoutNeed.of, 3);
+  for (const arm of [result.off, result.on]) {
+    assert.equal(arm.foreignRetrieval.hits, 0);
+    assert.equal(arm.knownRetrieval, 10);
+    assert.equal(arm.accuracy, null);
+    assert.ok(arm.rows.every(r => r.correctWithRecall === null));
+  }
+});
+
+test('retain missing observations and identify stale, future, foreign and OFF retrieval', () => {
+  const c = capture();
+  c.rows.find(r => r.id === 'correction').on = ['a1', 'a6', 'b1'];
+  c.rows.find(r => r.id === 'before').off = ['a1'];
+  c.rows.find(r => r.id === 'expired').on = null;
+  c.rows = c.rows.filter(r => r.id !== 'absent');
+  const { off, on } = retrievalReport(c);
+  assert.equal(on.knownRetrieval, 8);
+  assert.equal(on.planned, 10);
+  assert.equal(on.retrievalWithoutNeed.of, 1);
+  assert.equal(on.staleRetrieval.hits, 1);
+  assert.equal(on.futureRetrieval.hits, 1);
+  assert.equal(on.foreignRetrieval.hits, 1);
+  assert.equal(off.inappropriateRetrieval.hits, 1);
+});
+
+test('reject changed truth, duplicate evidence, simulated answers and changed runtime', () => {
+  for (const change of [
+    c => c.rows[0].expected = [],
+    c => c.rows.push(c.rows[0]),
+    c => c.rows[0].answer = 'AA',
+    c => c.revision = 'another',
+    c => c.modelCalls = 1
+  ]) {
+    const c = capture();
+    change(c);
+    assert.throws(() => retrievalReport(c));
   }
 });
