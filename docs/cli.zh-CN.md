@@ -173,21 +173,44 @@ Eval 从 [Magpie 官方发布页](https://github.com/yetone/magpie/releases/tag/
 
 ### 采集新答卷
 
-先按 `batch freeze` 冻结题集。矩阵中所有候选须用相同的 `openai/型号`，
-建议指定返回值完全一致的模型快照。适配器文件是候选 ID 到可信 Node 脚本路径的映射，
-例如 `{"alpha":"./alpha.mjs","beta":"./beta.mjs"}`，相对路径从当前工作目录解析。
-在运行环境中安全注入 `FUNDLIX_EVAL_OPENAI_KEY`。以下示例按 5 道题、2 个候选准备。
+先用 `batch freeze` 冻结题集。矩阵里所有候选的 model 必须完全相同，包括供应商前缀和大小写。
+例如两位候选都用 `deepseek/具体型号`。请将占位符替换为上游实际返回的固定型号。
+同一轮不切换协议或供应商。OpenRouter、SiliconFlow 和 Groq 也接受 `供应商/组织/型号`。
+
+| 矩阵前缀 | 上游协议 | 默认专用变量 | 指定 --provider-env 后 |
+|---|---|---|---|
+| openai | Responses | FUNDLIX_EVAL_OPENAI_KEY | OPENAI_API_KEY |
+| openai-chat | Chat Completions | FUNDLIX_EVAL_OPENAI_KEY | OPENAI_API_KEY |
+| anthropic | Messages | FUNDLIX_EVAL_ANTHROPIC_KEY | ANTHROPIC_API_KEY |
+| gemini | generateContent | FUNDLIX_EVAL_GEMINI_KEY | GEMINI_API_KEY |
+| deepseek、mistral、groq、xai、moonshot、dashscope、zhipu、openrouter、siliconflow | Chat Completions | FUNDLIX_EVAL_大写前缀_KEY | 大写前缀_API_KEY |
+
+例如通义千问用 `dashscope`，专用变量为 `FUNDLIX_EVAL_DASHSCOPE_KEY`，标准变量为 `DASHSCOPE_API_KEY`。
+Moonshot、DashScope 和 SiliconFlow 使用中国站地址。运行 `agents doctor` 或
+`agents doctor --provider-env` 核对固定地址、所选变量名和是否配置。不会联网验证 Key。
+请通过密钥管理器注入凭据。两种模式互不回退，矩阵不能指定 URL 或密钥。
+
+以下示例使用 5 道题和 2 位候选。默认用专用变量。若选择标准变量，在命令末尾加 `--provider-env`。
 
 ```sh
 fundlix-eval agents compare --live book.json selection.json matrix.json adapters.json 10
 ```
 
-最后一项必须等于题数乘候选数。实际调用前另行确认，非交互终端拒绝执行。
-这是请求次数上限，费用取决于实际用量。请在上游另设费用预算。
-每题启动一次适配器，标准输入是一行含 caseId、caseVersion、rubricVersion、prompt 的 JSON。
-适配器通过 OPENAI_BASE_URL、临时 OPENAI_API_KEY 和 EVAL_MODEL 调用一次非流式
-Responses API，无工具调用，90 秒内只向标准输出写答案文本。请用各 Agent 的真实入口实现适配器。
-脚本以本机用户权限运行，独立 HOME 无法隔离任意本地代码。只运行审阅过的脚本。
+最后一项数字必须等于题数乘候选数。实际调用前另行确认，非交互终端拒绝执行。
+请求次数无法限制金额，请另设上游费用预算。中断或停用无法撤回已经发出的请求。
 
-网关拒绝重试和换模型。返回型号不匹配、调用失败或缺少已确认回执均计为未评分。
-报告不保存原答，候选身份按声明记录。中断或停用无法撤回已经发出的请求。
+适配器文件将候选 ID 映射到可信 Node 脚本，例如 `{"alpha":"./alpha.mjs","beta":"./beta.mjs"}`，
+相对路径从当前工作目录解析。每题启动一次脚本，标准输入是一行含 caseId、caseVersion、rubricVersion、prompt 的 JSON。
+脚本读取 EVAL_PROTOCOL 和 EVAL_MODEL，按[最小客户端](../examples/agents/text.mjs)使用本地地址和临时凭据。
+
+- responses 和 chat 使用 OPENAI_BASE_URL 与 OPENAI_API_KEY。即使上游为 DeepSeek，这里拿到的也是临时网关 Key。
+- anthropic 使用 ANTHROPIC_BASE_URL 与 ANTHROPIC_API_KEY。
+- gemini 使用 GOOGLE_GEMINI_BASE_URL 与 GEMINI_API_KEY。Magpie 内部需要流式事件，Eval 将单次上游 JSON 回执核对后封装成一个事件。
+
+每题只提交一次非流式纯文本请求，禁用工具。90 秒内只向标准输出写答案文本。
+脚本以本机用户权限运行，独立 HOME 无法隔离任意本地代码。每个候选应调用自己的真实 Agent。
+示例仅验证线路。已启用固定版本的源码用户可运行 `node scripts/check-agent-protocols.mjs`，
+用真实本地网关和模拟上游验证四种协议，无模型调用。
+
+返回型号不匹配（包括别名被解析为其他版本）、截断、调用失败或缺少已确认回执均计为未评分。
+报告记录 provider、protocol 和 upstreamCalls，不保存原答，候选身份按声明记录。

@@ -15,7 +15,7 @@ try {
     'native/manifest', 'native/v1.4-cli-cases', 'native/v1.4-cli-cases-v2'];
   const allowed = new Set(['LICENSE', 'README.md', 'README.zh-CN.md', 'index.d.ts', 'core.d.ts', 'index.mjs',
     'pilot/README.md', 'pilot/cli.mjs', 'pilot/freeze.mjs', 'pilot/evidence.mjs', 'pilot/report.mjs',
-    'examples/roadmap/prepare.mjs', 'docs/roadmap-2.0.md',
+    'examples/agents/text.mjs', 'examples/roadmap/prepare.mjs', 'docs/roadmap-2.0.md',
     'integrations/agent-matrix.mjs', 'integrations/candidate.mjs', 'docs/candidate.md', 'docs/cli.md', 'docs/cli.zh-CN.md',
     'package.json', 'bin/fundlix-eval.mjs', ...fixtures.map(name => 'examples/' + name + '.json')]);
   for (const path of allowed) assert.ok(pack.files.some(f => f.path === path), path);
@@ -24,6 +24,9 @@ try {
   run('npm', 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', './' + pack.filename);
   const cli = (...args) => run(join(cwd, 'node_modules/.bin/fundlix-eval'), ...args);
   assert.match(cli('agents', '--help'), /MAX_CALLS/);
+  const doctor = JSON.parse(cli('agents', 'doctor', '--provider-env'));
+  assert.ok(doctor.providers.some(p => p.selectedEnv === 'ANTHROPIC_API_KEY'));
+  assert.equal(doctor.upstreamVerified, false);
   const comparison = JSON.parse(cli('pilot', 'demo'));
   for (const side of [comparison.left, comparison.right]) {
     assert.equal(side.sourceType, 'synthetic-fixture');

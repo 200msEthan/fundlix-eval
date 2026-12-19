@@ -5,13 +5,15 @@ import { enable, installation, remove, status, version } from './agents-install.
 import { planMatrix } from './comparison-matrix.mjs';
 import { readJson } from './native-report-adapter.mjs';
 import { compareCandidates } from '../integrations/agent-matrix.mjs';
+import { credential, liveRoute, providerStatus, upstreamSender } from './agents-providers.mjs';
 import { runComparison } from './agents-run.mjs';
 
-const usage = `fundlix-eval agents enable|doctor|disable|uninstall
+const usage = `fundlix-eval agents enable|disable|uninstall
+fundlix-eval agents doctor [--provider-env]
 fundlix-eval agents compare BOOK SELECTION MATRIX CAPTURE...   (offline)
-fundlix-eval agents compare --live BOOK SELECTION MATRIX ADAPTERS MAX_CALLS
-Live runs need trusted local Node adapters, FUNDLIX_EVAL_OPENAI_KEY and separate confirmation.
-One non-streaming Responses request per slot. The call limit is not a currency limit.`;
+fundlix-eval agents compare --live BOOK SELECTION MATRIX ADAPTERS MAX_CALLS [--provider-env]
+Live runs need trusted local Node adapters, a provider key and separate confirmation.
+See agents doctor for supported providers and key names. One non-streaming request per slot. The call limit is not a currency limit.`;
 
 async function confirm(message) {
   if (!process.stdin.isTTY || !process.stderr.isTTY) return false;
@@ -30,11 +32,14 @@ export async function agents([command, ...args], ask = confirm) {
     return compareCandidates(book, selection, config, captures);
   }
   const pin = installation();
-  const key = process.env.FUNDLIX_EVAL_OPENAI_KEY;
-  const doctor = () => ({ ...status(pin), platform: process.platform, arch: process.arch,
-    credentialPresent: Boolean(key?.trim()), model: 'specified by live matrix', upstreamVerified: false });
+  const standardDoctor = command === 'doctor' && args.length === 1 && args[0] === '--provider-env';
+  const doctor = () => {
+    const providers = providerStatus(process.env, standardDoctor);
+    return { ...status(pin), platform: process.platform, arch: process.arch,
+      providers, credentialPresent: providers.some(p => p.credentialPresent), model: 'specified by live matrix', upstreamVerified: false };
+  };
   if (command !== 'compare') {
-    if (args.length) throw Error('USAGE');
+    if (args.length && !standardDoctor) throw Error('USAGE');
     if (command === 'enable') await enable(pin);
     else if (command === 'disable' || command === 'uninstall') remove(pin, command === 'uninstall');
     else if (command !== 'doctor') throw Error('USAGE');
@@ -43,12 +48,12 @@ export async function agents([command, ...args], ask = confirm) {
 
   let live;
   if (args.length) {
-    if (args.length !== 6 || args[0] !== '--live') throw Error('USAGE');
+    const useProviderEnv = args.length === 7 && args[6] === '--provider-env';
+    if ((!useProviderEnv && args.length !== 6) || args[0] !== '--live') throw Error('USAGE');
     const [book, selection, config, adapters] = await Promise.all(args.slice(1, 5).map(read));
     const plan = planMatrix(book, selection, config);
     const model = plan.candidates[0].model;
-    if (!model.startsWith('openai/') || plan.candidates.some(c => c.model !== model))
-      throw Error('ONE_OPENAI_MODEL_REQUIRED');
+    const route = liveRoute(plan.candidates);
     if (String(plan.plannedResultSlots) !== args[5]) throw Error('MAX_CALLS_MUST_EQUAL_' + plan.plannedResultSlots);
     const scripts = {};
     for (const { id } of plan.candidates) {
@@ -56,7 +61,7 @@ export async function agents([command, ...args], ask = confirm) {
       if (!statSync(file).isFile() || !file.endsWith('.mjs')) throw Error('INVALID_ADAPTER');
       scripts[id] = file;
     }
-    live = { book, selection, config, scripts, plan, model };
+    live = { book, selection, config, scripts, plan, model, route, useProviderEnv };
   }
 
   const state = status(pin);
@@ -68,21 +73,13 @@ export async function agents([command, ...args], ask = confirm) {
     await enable(pin);
   }
   if (!live) return 'Magpie ' + version + ' 已启用。尚未调用模型。\n' + usage;
-  if (!key?.trim()) throw Error('FUNDLIX_EVAL_OPENAI_KEY_REQUIRED');
-  const { book, selection, config, scripts, plan, model } = live;
+  const key = credential(live.route, live.useProviderEnv, process.env);
+  const { book, selection, config, scripts, plan, model, route } = live;
   console.error('将执行本地脚本，请仅使用可信适配器。', scripts);
-  if (!await ask(model + '，' + plan.caseIds.length + ' 题 × ' + plan.candidates.length +
+  if (!await ask(model + ' (' + route.protocol + ', ' + new URL(route.endpoint).host + ', ' + (live.useProviderEnv ? route.providerEnv : route.keyEnv) + ')，' + plan.caseIds.length + ' 题 × ' + plan.candidates.length +
     ' 个 Agent，最多 ' + plan.plannedResultSlots + ' 次请求，按量付费，无金额上限。确认运行？'))
     throw Error('LIVE_NOT_AUTHORIZED');
-  return runComparison(pin, book, selection, config, scripts, async (body, signal) => {
-    const response = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(75000)]),
-      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    if (!response.ok) throw Error('UPSTREAM_FAILED');
-    return response.json();
-  });
+  return runComparison(pin, book, selection, config, scripts, upstreamSender(route, key));
 }
 
 if (isMain(import.meta)) {
