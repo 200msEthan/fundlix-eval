@@ -73,3 +73,23 @@ JS
 [The first live comparison](results/README.md) used the same pinned mini snapshot on both arms, with two independent Fundlix CLI projects for researcher and final answer. The native Child restriction above still applies. Keep direct answering as the default. The synthetic example is separate from these results.
 
 [Three-model comparison and offline checks](https://github.com/hpoenixf/fundlix-eval/blob/main/pilot/results/MODELS.md) · [Redacted per-task results](https://github.com/hpoenixf/fundlix-eval/blob/main/pilot/results/models.json)
+
+## Reopen a redacted evidence sidecar (#8)
+
+Source checkout only. Start with the private plan and evidence described above. For a fully synthetic input, run the first block in a new temporary directory from the repository root.
+
+```sh
+out=$(mktemp -d)
+node --input-type=module - "$out" <<'JS'
+import { demo } from './pilot/cli.mjs';
+import { writeFileSync } from 'node:fs';
+const [plan, evidence] = demo('single');
+for (const [name, doc] of Object.entries({plan, evidence}))
+  writeFileSync(process.argv[2] + '/' + name + '.json', JSON.stringify(doc), {flag:'wx'});
+JS
+node pilot/readback.mjs export "$out/plan.json" "$out/evidence.json" > "$out/readback.json"
+node pilot/readback.mjs verify "$out/plan.json" "$out/evidence.json" "$out/readback.json"
+node --test test/pilot-readback.test.mjs
+```
+
+The verifier rebuilds the entire projection before returning a canonical digest. Every planned ticket remains visible. The source page and half-open byte span identify the frozen snippet. Only recognized reference IDs in the structured reply are listed. Null means the citation list could not be established. Counts describe the supplied fixture, with truncation unknown when the upstream total is unknown. They cannot prove an agent performed retrieval. Cost uses millionths of USD with an explicit evidence type. The reserved attestation stays null. Local consistency cannot certify execution, permissions, or numerical accuracy. Keep private inputs local and review even redacted digests for disclosure risk before sharing.

@@ -3,7 +3,7 @@ import { selectionProof, pairFrozen } from '../src/frozen-selection.mjs';
 import { check, digest, groups, suite, suiteSha256 } from './freeze.mjs';
 import { findings, validate } from './evidence.mjs';
 
-function parse(text) {
+export function parse(text) {
   if (!text || /[\r\n\v\f\u0085\u2028\u2029]/u.test(text.trim())) return null;
   const parts = text
     .trim()
