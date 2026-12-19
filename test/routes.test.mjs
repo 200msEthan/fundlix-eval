@@ -1,3 +1,4 @@
+import { auditOrder } from '../analysis/order.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { digest, hash } from '../pilot/freeze.mjs';
@@ -65,4 +66,29 @@ test('reject changed controls, population, route aliases, stale runs and reused 
     mutate(p, e);
     assert.throws(() => compareRoutes(p, e));
   }
+});
+
+test('audit order across routes without inferring submissions from role or capture order', () => {
+  const [p, e] = setup();
+  const ids = ['gpt', 'deepseek'].map(role => e.evidence[role].attempts[0].runId);
+  const journal = { schema: 'fundlix-submissions@1', planSha256: digest(p), runIds: ids };
+  const result = auditOrder(p, e, journal);
+  assert.equal(result.status, 'PARTIAL');
+  assert.equal(result.planned, 90);
+  assert.equal(result.unavailable, 30);
+  assert.equal(result.missing, 88);
+  assert.equal(result.withoutSubmission, 0);
+  assert.equal(result.withoutCapture, 0);
+  assert.equal(auditOrder(p, e).status, 'UNKNOWN');
+  ids.reverse();
+  const reversed = auditOrder(p, e, journal);
+  assert.equal(reversed.status, 'DEVIATION');
+  assert.deepEqual(reversed.firstDeviation, {event: 2, ticket: 1, reason: 'OUT_OF_ORDER'});
+  assert.doesNotMatch(JSON.stringify(reversed), /pilot-|107 USDm/);
+  ids.reverse();
+  ids.push(p.plans.gpt.tickets[1].runId);
+  e.evidence.deepseek = null;
+  assert.equal(auditOrder(p, e, journal).withoutCapture, 2);
+  ids.push('unregistered');
+  assert.throws(() => auditOrder(p, e, journal), /UNPLANNED_RUN/);
 });

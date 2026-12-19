@@ -88,3 +88,31 @@ node --test test/decision.test.mjs
 ```
 
 总体假设 d=0.10、q=0.30、m=0，需 2094 对。高风险假设 d=0、q=0.10、m=−0.05，需 6113 对高风险样本。两项同时满足才有至少 80% 的联合把握。保持三组等额时总共至少 18339 对。这是保守示例，当前程序只支持冻结的 30 题。将来重复测量需单独批准预算、事先固定 k 次，按同题全部通过计算 pass^k，禁止按结果重试。
+
+## 核对实际记录的提交顺序
+
+[跨供应商对照](../docs/model-study.md)和[记忆开关对照](../memory/README.md)都预先安排了提交顺序。以下命令另读独立的提交日志，不使用原答的返回顺序。只核对本地文件，不发出请求，也不修改分数。
+
+```sh
+node analysis/order.mjs plan.json captures.json submissions.json
+node --test test/routes.test.mjs test/memory-capture.test.mjs
+```
+
+前两个参数沿用各自的计划和证据文件。第三个文件可省略。日志格式如下，planSha256 使用计划的 selectionJson 摘要。runIds 只按实际提交的先后记录，包括超时、失败、重复及没有收到原答的提交。不得从计划复制列表补全日志。日志和原答均留在本地。
+
+```json
+{
+  "schema": "fundlix-submissions@1",
+  "planSha256": "<计划摘要>",
+  "runIds": ["<第一次提交的 Run ID>", "<第二次提交的 Run ID>"]
+}
+```
+
+| status | 解释 |
+|---|---|
+| MATCH | 全部计划位置都有提交和尝试记录，顺序相符。即使全部超时也可能相符。 |
+| PARTIAL | 至少两条不同提交的相对顺序相符，但仍有未配置路线、缺失日志或缺失尝试。 |
+| UNKNOWN | 没有独立日志或记录不足以判断顺序。 |
+| DEVIATION | 出现重复 Run 或先后颠倒。firstDeviation 给出从 1 起算的提交事件序号和已分配题票序号。 |
+
+planned 保留全部 90 或 20 个位置。unavailable 是未分配题票的位置数。missing 是没有尝试记录的位置数，包含 unavailable。withoutCapture 统计有提交日志但没有尝试记录的不同 Run，withoutSubmission 统计反向缺口。repeated 统计多出的提交次数。日志与计划不匹配或含未知 Run 时拒绝核对。核对结果无法认证日志完整性或供应商是否实际执行。

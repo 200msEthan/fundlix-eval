@@ -93,3 +93,5 @@ node --test test/memory*.test.mjs
 私有 attempts 每行记录 runId、mode、owner、day、promptSha256 和实际 controls，均须与题票匹配。另填 status（completed、failed 或 timeout）、retrieved（事实编号数组，未知为 null）、原始 answer 和 answerSha256（未完成时都为 null）、latencyMs 和 costMicrosUsd（非负整数，未知为 null）。缺席的 Run 省略，不能重试或换票。可参考[完整的合成行](../test/memory-capture.test.mjs)。文件只在本地读取，输出不含原答。导入只能核对声明的一致性，无法认证真实执行。
 
 严格匹配不裁剪空白。未识别的回答记入 unclassified 和严格未通过，人工核查前不推断有无过期、未来或跨档案信息。相关错误率只以可分类回答为分母。未配齐的题单列，主分母仍为 10。没有观测时保留 null。
+
+使用[提交顺序核验](../analysis/README.md#核对实际记录的提交顺序)检查实际日志中的开关交替顺序。完成时间先后不影响这项检查。
