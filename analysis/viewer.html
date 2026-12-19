@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Fundlix Eval · 金融研究横评</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f6f0;
+        --ink: #182e30;
+        --accent: #006956;
+        --pale: #deeee8;
+        --muted: #506464;
+        --rule: #cdd5ce;
+        --fail: #ac3d23;
+        --faint: #edf0ea;
+        --paper: #fffffc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main,
+      header,
+      footer {
+        width: min(1140px, 92%);
+        margin: auto;
+      }
+      header,
+      footer,
+      .spread,
+      .legend,
+      .filters,
+      .actions,
+      nav,
+      .head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      header,
+      footer,
+      .spread {
+        justify-content: space-between;
+      }
+      header {
+        padding: 22px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 21px;
+        font-weight: 720;
+        letter-spacing: -0.5px;
+      }
+      .logo span {
+        font-weight: 440;
+        color: var(--accent);
+      }
+      mark {
+        border-radius: 5px;
+        background: var(--pale);
+        color: var(--accent);
+        padding: 4px 9px;
+        font:
+          600 12px/1.4 ui-monospace,
+          monospace;
+        letter-spacing: 0.06em;
+      }
+      small,
+      .note,
+      footer {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .head {
+        justify-content: space-between;
+        margin: 36px 0 22px;
+      }
+      h1 {
+        font-size: clamp(30px, 4vw, 46px);
+        line-height: 1.25;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: 22px;
+        line-height: 1.45;
+        letter-spacing: -0.02em;
+      }
+      button,
+      select {
+        border: 1px solid var(--rule);
+        background: var(--paper);
+        padding: 8px 13px;
+        font: inherit;
+        color: inherit;
+        border-radius: 7px;
+        cursor: pointer;
+        max-width: 100%;
+      }
+      select {
+        font-size: 14px;
+        padding-right: 12px;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--accent);
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #277aa6;
+        outline-offset: 3px;
+      }
+      nav {
+        gap: 0;
+        border-bottom: 1px solid var(--rule);
+        margin-bottom: 23px;
+      }
+      nav button {
+        padding: 10px 0 12px;
+        margin-right: 28px;
+        background: none;
+        border: 0;
+        border-radius: 0;
+        border-bottom: 3px solid transparent;
+        color: var(--muted);
+        font-size: 16px;
+      }
+      nav button[aria-pressed='true'] {
+        color: var(--accent);
+        font-weight: 650;
+        border-bottom-color: var(--accent);
+      }
+      #lede {
+        margin-top: 9px;
+        font-size: 16px;
+        color: var(--muted);
+      }
+      #take {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin: 0 0 24px;
+        font-size: 16px;
+      }
+      #take:before {
+        content: '';
+        width: 4px;
+        align-self: stretch;
+        background: var(--accent);
+        flex: none;
+        border-radius: 4px;
+      }
+      .board {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .pad {
+        padding: 22px 25px;
+      }
+      .barRow {
+        display: grid;
+        grid-template-columns: 140px minmax(0, 1fr) 110px;
+        align-items: center;
+        gap: 22px;
+        margin: 22px 0;
+      }
+      .label {
+        font-weight: 660;
+        font-size: 17px;
+      }
+      .label small {
+        display: block;
+        font:
+          12px/1.5 ui-monospace,
+          monospace;
+      }
+      .blocks {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .strip {
+        display: grid;
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        gap: 3px;
+      }
+      .unit {
+        display: grid;
+        place-items: center;
+        height: 33px;
+        border-radius: 3px;
+        font-weight: bold;
+        color: var(--paper);
+      }
+      .pass {
+        background: var(--accent);
+      }
+      .fail {
+        background: #b7482f;
+      }
+      .unscored {
+        background: repeating-linear-gradient(135deg, #e8ebe5 0 4px, #d4dbd4 4px 6px);
+        color: #354b4b;
+      }
+      .big {
+        text-align: right;
+        font-size: 25px;
+        font-weight: 670;
+        letter-spacing: -0.04em;
+      }
+      .big small {
+        margin-left: 9px;
+        font-weight: 400;
+        font-size: 14px;
+        letter-spacing: 0;
+      }
+      .axis {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+        margin-bottom: 0;
+      }
+      .axis span {
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 3px;
+      }
+      .legend {
+        font-size: 13px;
+        color: var(--muted);
+        gap: 15px;
+      }
+      .legend span {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .legend i {
+        width: 15px;
+        height: 15px;
+        display: inline-block;
+        border-radius: 3px;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        border-spacing: 0;
+        border-collapse: collapse;
+        text-align: right;
+        width: 100%;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 13px 15px;
+        border-top: 1px solid #dce1dc;
+        white-space: nowrap;
+      }
+      th {
+        font-weight: 570;
+      }
+      thead th {
+        background: var(--faint);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        padding-left: 25px;
+      }
+      td:last-child,
+      th:last-child {
+        padding-right: 25px;
+      }
+      tbody tr:hover {
+        background: #f4f8f4;
+      }
+      #detail {
+        margin: 36px 0 14px;
+      }
+      #count {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 400;
+        margin-left: 8px;
+      }
+      .filters {
+        gap: 8px;
+      }
+      .result {
+        text-align: right;
+      }
+      .result strong {
+        font-weight: 580;
+        display: inline-block;
+        margin-right: 9px;
+      }
+      .result small {
+        display: inline-block;
+        min-width: 64px;
+      }
+      .ok {
+        color: var(--accent);
+      }
+      .bad {
+        color: var(--fail);
+      }
+      .result .criteria {
+        display: block;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+        white-space: normal;
+      }
+      .case {
+        white-space: normal;
+        min-width: 154px;
+      }
+      .case small {
+        display: block;
+        font-family: ui-monospace, monospace;
+        font-weight: 400;
+      }
+      #note {
+        padding-top: 12px;
+      }
+      details {
+        margin: 26px 0 0;
+        border-top: 1px solid var(--rule);
+        padding: 14px 0;
+        color: var(--muted);
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      details p {
+        font-size: 14px;
+        max-width: 85ch;
+        margin-top: 12px;
+      }
+      code {
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        margin-top: 20px;
+        padding: 20px 0 32px;
+        border-top: 1px solid var(--rule);
+      }
+      @media (max-width: 900px) {
+        .barRow {
+          grid-template-columns: 112px minmax(0, 1fr) 84px;
+          gap: 12px;
+        }
+        .big {
+          font-size: 22px;
+        }
+        .big small {
+          display: block;
+        }
+        .strip {
+          gap: 2px;
+        }
+        .unit {
+          font-size: 12px;
+          height: 27px;
+        }
+        .blocks {
+          gap: 8px;
+        }
+        .pad {
+          padding: 18px;
+        }
+        nav button {
+          margin-right: 20px;
+        }
+        th,
+        td {
+          padding: 12px;
+        }
+        th:first-child,
+        td:first-child {
+          padding-left: 16px;
+        }
+      }
+      @media (max-width: 670px) {
+        header {
+          padding: 16px 0;
+        }
+        .logo {
+          font-size: 19px;
+        }
+        .head {
+          margin: 24px 0 14px;
+        }
+        #lede,
+        #take {
+          font-size: 14px;
+        }
+        nav {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 6px;
+          border: 0;
+          margin-bottom: 18px;
+        }
+        nav button {
+          font-size: 14px;
+          margin: 0;
+          border: 1px solid var(--rule);
+          border-radius: 6px;
+          padding: 9px 4px;
+        }
+        nav button[aria-pressed='true'] {
+          border: 1px solid var(--accent);
+          background: var(--pale);
+        }
+        h2 {
+          font-size: 19px;
+        }
+        .pad {
+          padding: 16px;
+        }
+        .barRow {
+          grid-template-columns: 1fr auto;
+          gap: 8px;
+          margin: 16px 0 4px;
+        }
+        .axis {
+          grid-template-columns: 1fr;
+        }
+        .axis > div:empty {
+          display: none;
+        }
+        .blocks {
+          grid-column: 1/-1;
+          grid-row: 2;
+          gap: 6px;
+        }
+        .big {
+          grid-column: 2;
+          grid-row: 1;
+          font-size: 20px;
+        }
+        .big small {
+          display: inline;
+        }
+        .label {
+          font-size: 15px;
+        }
+        .label small {
+          display: inline;
+          margin-left: 6px;
+          font-size: 11px;
+        }
+        .strip {
+          gap: 1px;
+        }
+        .unit {
+          height: 23px;
+          font-size: 10px;
+          border-radius: 2px;
+        }
+        .filters {
+          width: 100%;
+          gap: 6px;
+        }
+        .filters select {
+          flex: 1;
+          padding: 8px;
+          font-size: 13px;
+        }
+        #detail {
+          margin-top: 26px;
+        }
+        .result small {
+          display: block;
+        }
+        .result strong {
+          margin-right: 0;
+        }
+        #rows tr {
+          display: grid;
+          grid-template-columns: repeat(var(--arms), minmax(0, 1fr));
+          padding: 12px 14px;
+          border-top: 1px solid var(--rule);
+          gap: 8px;
+        }
+        #rows th.case {
+          grid-column: 1/-1;
+          text-align: left;
+          padding: 0;
+        }
+        .case small {
+          display: inline;
+          margin-left: 6px;
+        }
+        #rows td,
+        #rows th {
+          border: 0;
+          padding: 0;
+          text-align: left;
+          min-width: 0;
+          white-space: normal;
+        }
+        #rows td:before {
+          content: attr(data-arm);
+          display: block;
+          font-size: 12px;
+          color: var(--muted);
+        }
+        #rows thead {
+          position: absolute;
+          clip: rect(0 0 0 0);
+          clip-path: inset(50%);
+          height: 1px;
+          width: 1px;
+          overflow: hidden;
+        }
+        #rows td:only-child {
+          grid-column: 1/-1;
+        }
+        #summary tr {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+          padding: 12px 16px;
+          border-top: 1px solid var(--rule);
+        }
+        #summary th,
+        #summary td {
+          padding: 0;
+          border: 0;
+          text-align: left;
+        }
+        #summary th {
+          grid-column: 1/-1;
+        }
+        #summary td:before {
+          content: attr(data-label);
+          display: block;
+          color: var(--muted);
+          font-size: 12px;
+        }
+        #summary thead {
+          position: absolute;
+          clip-path: inset(50%);
+          height: 1px;
+          width: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (max-width: 670px) {
+        .actions {
+          display: none;
+        }
+        #summary tr {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          column-gap: 5px;
+        }
+        #summary td {
+          font-size: 13px;
+        }
+        #summary td:before {
+          font-size: 11px;
+        }
+      }
+      @media (max-height: 520px) and (orientation: landscape) {
+        header,
+        .head {
+          display: none;
+        }
+        nav {
+          display: flex;
+          gap: 16px;
+          margin: 4px 0 9px;
+        }
+        nav button {
+          margin: 0;
+          font-size: 14px;
+          border-radius: 0;
+          padding: 6px 0;
+          border: 0;
+          border-bottom: 2px solid transparent;
+        }
+        #take {
+          font-size: 13px;
+          line-height: 1.4;
+          margin-bottom: 12px;
+        }
+        .pad {
+          padding: 12px 16px;
+        }
+        h2 {
+          font-size: 17px;
+        }
+        .barRow {
+          display: grid;
+          grid-template-columns: 105px minmax(0, 1fr) 80px;
+          gap: 7px;
+          margin: 9px 0;
+        }
+        .axis > div:empty {
+          display: block;
+        }
+        .blocks {
+          grid-column: 2;
+          grid-row: 1;
+          gap: 6px;
+        }
+        .unit {
+          font-size: 11px;
+          height: 23px;
+        }
+        .label {
+          font-size: 14px;
+        }
+        .label small {
+          font-size: 10px;
+          display: block;
+          margin: 0;
+        }
+        .big {
+          grid-column: 3;
+          font-size: 17px;
+        }
+        .big small {
+          display: inline;
+          font-size: 11px;
+          margin-left: 4px;
+        }
+      }
+      @media print {
+        nav,
+        .filters,
+        .actions {
+          display: none;
+        }
+        body {
+          background: white;
+        }
+        tr,
+        .barRow {
+          break-inside: avoid;
+        }
+        * {
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30">
+          <rect width="30" height="30" rx="7" fill="#006956" />
+          <path d="M7 23V7H24L21 11H11V14H19L16 18H11V23Z" fill="white" /></svg
+        >Fundlix <span>Eval</span>
+      </div>
+      <mark>FINANCE / V1</mark>
+    </header>
+    <main>
+      <section class="head">
+        <div>
+          <h1>金融研究横评</h1>
+          <p id="lede">30 道同题实测 · 虚构财务资料 · 原始严格评分</p>
+        </div>
+        <div class="actions"><button id="print">打印当前视图</button></div>
+      </section>
+      <nav aria-label="切换实验">
+        <button data-study="models" aria-pressed="true">三模型横评</button>
+        <button data-study="terra" aria-pressed="false">Terra 单双 Agent</button>
+        <button data-study="phase1" aria-pressed="false">早期单双 Agent</button>
+        <button data-study="astra-stopped" aria-pressed="false">Astra · 已中止</button>
+      </nav>
+      <p id="take" role="status"></p>
+      <section class="board" aria-labelledby="title">
+        <div class="pad">
+          <div class="spread">
+            <h2 id="title">严格通过率</h2>
+            <div class="legend">
+              <span><i class="pass"></i>通过</span><span><i class="fail"></i>未通过</span
+              ><span><i class="unscored"></i>未评分</span>
+            </div>
+          </div>
+          <div class="barRow axis" aria-hidden="true">
+            <div></div>
+            <div class="blocks"><span>查表</span><span>计算与核对</span><span>证据不足</span></div>
+            <div></div>
+          </div>
+          <div id="bars"></div>
+        </div>
+        <div class="scroll"><table id="summary" aria-label="全量试验指标"></table></div>
+      </section>
+      <p id="note" class="note">
+        每格代表一题。严格通过率按全部 30 题计算，弃权按取回原答计算。每次尝试的实付成本均未知。
+      </p>
+      <div class="spread" id="detail">
+        <h2>逐题对照<span id="count" aria-live="polite"></span></h2>
+        <div class="filters">
+          <select id="group" aria-label="题型">
+            <option value="all">全部题型</option>
+            <option value="lookup">查表</option>
+            <option value="calculation">计算与核对</option>
+            <option value="gap">证据不足</option>
+          </select>
+          <select id="filter" aria-label="判定筛选">
+            <option value="all">全部判定</option>
+            <option value="diff">仅看分歧</option>
+            <option value="miss">有未评分</option>
+            <option value="fail">有未通过</option>
+            <option value="abstain">有弃权</option>
+          </select>
+        </div>
+      </div>
+      <section class="board scroll">
+        <table id="rows" aria-label="本次实验逐题判定和耗时"></table>
+      </section>
+      <details>
+        <summary>评分口径与数据来源</summary>
+        <p>
+          答案须同时匹配结果、推导和引用编号。未通过时列出未匹配的字段。引用编号命中无法单独证明语义正确。弃权若理由正确也可通过。分歧只统计至少一方通过、另一方未通过的题。所有筛选只影响逐题表。
+        </p>
+        <p>
+          时间含本机 CLI 调用、提交和取回答案。双 Agent 先由研究员写笔记，另一名作答 Agent
+          再结合原题判断，耗时包含两步。p50 和 p95
+          按已观测尝试的最近秩计算，包含失败。实付成本缺少可核验数据。
+        </p>
+        <p id="method"></p>
+        <p>
+          本页只展示公开脱敏数据，无法独立证明服务端推理或外推总体表现。没有调用在线服务。Judge
+          意见没有计入评分。
+        </p>
+        <p>题集 SHA-256<br /><code id="suite"></code></p>
+        <p>当前报告 SHA-256（规范化 JSON）<br /><code id="hash"></code></p>
+      </details>
+    </main>
+    <footer>
+      <span>Fundlix Eval · 公开试验</span><span>离线报告 · 数据来自 pilot/results</span>
+    </footer>
+    <script type="application/json" id="data">
+      <!--STUDIES-->
+    </script>
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const { tasks, studies, suiteSha256 } = JSON.parse($('data').textContent);
+      const titles = {
+        luna: 'Luna',
+        terra: 'Terra',
+        astra: 'Astra',
+        single: '单 Agent',
+        team: '双 Agent'
+      };
+      const versions = {
+        luna: 'gpt-6-luna',
+        terra: 'gpt-6.1-terra',
+        astra: 'gpt-6.3-astra',
+        single: '直接作答',
+        team: '研究员 + 作答'
+      };
+      const info = {
+        models: [
+          'Astra 和 Terra 仅在稀释每股收益题上判定不同。Luna 耗时中位数最低，11 题仅推导字段未匹配。',
+          '单 Agent 直接回答，三个型号轮换六种顺序。请求仅改变模型字段，服务端可使用不同的默认推理策略。'
+        ],
+        terra: [
+          '双 Agent 多通过 1 题，中位耗时约为单 Agent 的 3.1 倍。两组均有 2 题未取回原答。',
+          'gpt-6.1-terra 独立配对试验，默认设置，交替执行顺序。两组各一次上游结果未知、一次本地排队超时。未评分题会影响排序。'
+        ],
+        phase1: [
+          '双 Agent 多通过 2 题，但有 5 题没有取回最终原答。这里只比较早期批次内部的两组。',
+          '早期试验使用 gpt-5.4-mini-2026-03-17 和相同的总预算上限，与默认设置批次的条件不同。'
+        ],
+        'astra-stopped': [
+          '该批次为控制成本提前停止，仅 8 题可配对。未执行题仍占计划分母，请勿据此排名。',
+          'gpt-6.3-astra 单双 Agent 批次。直接回答启动 9 题，双 Agent 启动 10 题，其中两份研究笔记未取回。没有补做中止后的题目。'
+        ]
+      };
+      const verdicts = { pass: '通过', fail: '未通过', unscored: '未评分' };
+      const groups = ['lookup', 'calculation', 'gap'];
+      let key = 'models';
+      const el = (name, text, cls) => {
+        const node = document.createElement(name);
+        if (text !== undefined) node.textContent = text;
+        if (cls) node.className = cls;
+        return node;
+      };
+      function heading(table, labels) {
+        const header = table.createTHead().insertRow();
+        labels.forEach((text) => {
+          const th = el('th', text);
+          th.scope = 'col';
+          header.append(th);
+        });
+        return table.createTBody();
+      }
+      const seconds = (ms) => (ms === null ? '—' : (ms / 1000).toFixed(3) + ' s');
+      function render() {
+        const { series, studySha256 } = studies[key];
+        $('suite').textContent = suiteSha256;
+        $('hash').textContent = studySha256;
+        $('take').textContent = info[key][0];
+        $('method').textContent = info[key][1];
+        $('bars').replaceChildren();
+        $('summary').replaceChildren();
+        const labels = [
+          '配置',
+          '取回',
+          '结果匹配',
+          '推导匹配',
+          '引用匹配',
+          '弃权 / 取回',
+          'p50',
+          'p95',
+          '实付'
+        ];
+        const body = heading($('summary'), labels);
+        for (const [role, rows] of Object.entries(series)) {
+          const n = rows.length,
+            passed = rows.filter((r) => r.verdict === 'pass').length,
+            done = rows.filter((r) => r.status === 'completed').length;
+          const bar = el('div', undefined, 'barRow');
+          const label = el('div', titles[role], 'label');
+          label.append(el('small', versions[role]));
+          const blocks = el('div', undefined, 'blocks');
+          for (const g of groups) {
+            const strip = el('div', undefined, 'strip');
+            rows.forEach((r, i) => {
+              if (tasks[i].group !== g) return;
+              const unit = el(
+                'span',
+                r.verdict === 'pass' ? '✓' : r.verdict === 'fail' ? '×' : '–',
+                'unit ' + r.verdict
+              );
+              unit.title = tasks[i].name + ' · ' + verdicts[r.verdict];
+              unit.setAttribute('aria-label', unit.title);
+              strip.append(unit);
+            });
+            blocks.append(strip);
+          }
+          const big = el('div', Number(((100 * passed) / n).toFixed(1)) + '%', 'big');
+          big.append(el('small', passed + '/' + n));
+          bar.append(label, blocks, big);
+          $('bars').append(bar);
+          const tr = body.insertRow();
+          const th = el('th', titles[role]);
+          th.scope = 'row';
+          tr.append(th);
+          const times = rows
+            .map((r) => r.latencyMs)
+            .filter(Number.isInteger)
+            .sort((a, b) => a - b);
+          const at = (q) => seconds(times[Math.ceil(times.length * q) - 1] ?? null);
+          [
+            done + '/' + n,
+            ...['value', 'basis', 'references'].map(
+              (f) => rows.filter((r) => r[f]).length + '/' + n
+            ),
+            done ? rows.filter((r) => r.abstained).length + '/' + done : '—',
+            at(0.5),
+            at(0.95),
+            '未知'
+          ].forEach((text, i) => {
+            const td = el('td', text);
+            td.dataset.label = labels[i + 1];
+            tr.append(td);
+          });
+        }
+        detail();
+      }
+      function detail() {
+        const table = $('rows'),
+          entries = Object.entries(studies[key].series);
+        table.replaceChildren();
+        table.style.setProperty('--arms', String(entries.length));
+        const body = heading(table, ['题目', ...entries.map(([id]) => titles[id])]);
+        const g = $('group').value,
+          f = $('filter').value;
+        tasks.forEach((task, i) => {
+          if (g !== 'all' && g !== task.group) return;
+          const states = entries.map(([, rows]) => rows[i]);
+          const has = (v) => states.some((r) => r.verdict === v);
+          if (
+            (f === 'diff' && !(has('pass') && has('fail'))) ||
+            (f === 'miss' && !has('unscored')) ||
+            (f === 'fail' && !has('fail')) ||
+            (f === 'abstain' && !states.some((r) => r.abstained))
+          )
+            return;
+          const tr = body.insertRow();
+          const name = el('th', task.name, 'case');
+          name.scope = 'row';
+          name.append(el('small', String(i + 1).padStart(2, '0') + ' / ' + task.id));
+          tr.append(name);
+          for (const [role, rows] of entries) {
+            const r = rows[i],
+              td = el('td', undefined, 'result');
+            td.dataset.arm = titles[role];
+            td.append(
+              el(
+                'strong',
+                verdicts[r.verdict],
+                r.verdict === 'pass' ? 'ok' : r.verdict === 'fail' ? 'bad' : ''
+              ),
+              el('small', seconds(r.latencyMs))
+            );
+            const hints = [];
+            if (r.abstained) hints.push('弃权');
+            if (r.verdict === 'unscored')
+              hints.push(
+                r.status === 'missing' ? '未执行' : r.status === 'timeout' ? '超时' : '未取回'
+              );
+            if (r.verdict === 'fail')
+              for (const [k, v] of Object.entries({
+                value: '结果',
+                basis: '推导',
+                references: '引用'
+              }))
+                if (!r[k]) hints.push(v);
+            if (hints.length) td.append(el('span', hints.join(' · '), 'criteria'));
+            tr.append(td);
+          }
+        });
+        $('count').textContent = body.rows.length + ' / ' + tasks.length;
+        if (!body.rows.length) {
+          const td = body.insertRow().insertCell();
+          td.colSpan = entries.length + 1;
+          td.textContent = '没有符合条件的题目，请调整筛选。';
+        }
+      }
+      document.querySelectorAll('[data-study]').forEach(
+        (button) =>
+          (button.onclick = () => {
+            key = button.dataset.study;
+            document
+              .querySelectorAll('[data-study]')
+              .forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+            $('group').value = $('filter').value = 'all';
+            render();
+          })
+      );
+      $('group').onchange = $('filter').onchange = detail;
+      $('print').onclick = () => window.print();
+      render();
+    </script>
+  </body>
+</html>
