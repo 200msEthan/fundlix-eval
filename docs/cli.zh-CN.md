@@ -152,3 +152,42 @@ node src/score-fundlix.mjs --regrade \
 不代表预发工作台已接入，也不替代在线 Judge 或人工复核。
 
 常驻观察器每轮核对题面、评分规则、任务表和 Run 绑定。观察期间替换整套有效配置会返回 BATCH_CHANGED，先核查文件并为新批次重新启动观察器。已保存的分数会用原始报告复算，不一致时只将该题标为 INVALID_SAVED_SCORE，保留原文件。
+
+## 按需启用 Agent 横评
+
+安装 Eval 和离线评分都不会下载 Magpie。已有答卷可直接用
+`fundlix-eval agents compare BOOK SELECTION MATRIX CAPTURE...` 复算。CAPTURE 须由
+`collectCandidate` 生成。使用全新的横评环境时，可先运行以下命令。
+
+```sh
+fundlix-eval agents doctor
+fundlix-eval agents compare
+```
+
+第一次执行会提示下载大小，回车默认拒绝。也可明确运行 `agents enable` 安装。
+Eval 从 [Magpie 官方发布页](https://github.com/yetone/magpie/releases/tag/v0.1.6782)
+获取适配 macOS、Linux 或 Windows 的 x64/arm64 CLI，核对文件大小、SHA-256 和版本，
+存放于 `~/.fundlix-eval/agents`。每次运行前重新核对摘要。网关仅在横评期间监听本机临时端口，
+禁用自动更新、账号发现和钥匙串访问。`agents disable` 停用并保留缓存，
+`agents uninstall` 只移除当前版本的 Eval 专用文件。若校验失败，卸载后重新启用。
+
+### 采集新答卷
+
+先按 `batch freeze` 冻结题集。矩阵中所有候选须用相同的 `openai/型号`，
+建议指定返回值完全一致的模型快照。适配器文件是候选 ID 到可信 Node 脚本路径的映射，
+例如 `{"alpha":"./alpha.mjs","beta":"./beta.mjs"}`，相对路径从当前工作目录解析。
+在运行环境中安全注入 `FUNDLIX_EVAL_OPENAI_KEY`。以下示例按 5 道题、2 个候选准备。
+
+```sh
+fundlix-eval agents compare --live book.json selection.json matrix.json adapters.json 10
+```
+
+最后一项必须等于题数乘候选数。实际调用前另行确认，非交互终端拒绝执行。
+这是请求次数上限，费用取决于实际用量。请在上游另设费用预算。
+每题启动一次适配器，标准输入是一行含 caseId、caseVersion、rubricVersion、prompt 的 JSON。
+适配器通过 OPENAI_BASE_URL、临时 OPENAI_API_KEY 和 EVAL_MODEL 调用一次非流式
+Responses API，无工具调用，90 秒内只向标准输出写答案文本。请用各 Agent 的真实入口实现适配器。
+脚本以本机用户权限运行，独立 HOME 无法隔离任意本地代码。只运行审阅过的脚本。
+
+网关拒绝重试和换模型。返回型号不匹配、调用失败或缺少已确认回执均计为未评分。
+报告不保存原答，候选身份按声明记录。中断或停用无法撤回已经发出的请求。

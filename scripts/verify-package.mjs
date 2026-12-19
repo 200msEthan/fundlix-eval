@@ -16,13 +16,14 @@ try {
   const allowed = new Set(['LICENSE', 'README.md', 'README.zh-CN.md', 'index.d.ts', 'core.d.ts', 'index.mjs',
     'pilot/README.md', 'pilot/cli.mjs', 'pilot/freeze.mjs', 'pilot/evidence.mjs', 'pilot/report.mjs',
     'examples/roadmap/prepare.mjs', 'docs/roadmap-2.0.md',
-    'integrations/candidate.mjs', 'docs/candidate.md', 'docs/cli.md', 'docs/cli.zh-CN.md',
+    'integrations/agent-matrix.mjs', 'integrations/candidate.mjs', 'docs/candidate.md', 'docs/cli.md', 'docs/cli.zh-CN.md',
     'package.json', 'bin/fundlix-eval.mjs', ...fixtures.map(name => 'examples/' + name + '.json')]);
   for (const path of allowed) assert.ok(pack.files.some(f => f.path === path), path);
   for (const {path} of pack.files) assert.ok(allowed.has(path) || /^src\/[\w-]+\.mjs$/.test(path), path);
   writeFileSync(join(cwd, 'package.json'), '{"private":true,"type":"module"}');
   run('npm', 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', './' + pack.filename);
   const cli = (...args) => run(join(cwd, 'node_modules/.bin/fundlix-eval'), ...args);
+  assert.match(cli('agents', '--help'), /MAX_CALLS/);
   const comparison = JSON.parse(cli('pilot', 'demo'));
   for (const side of [comparison.left, comparison.right]) {
     assert.equal(side.sourceType, 'synthetic-fixture');
