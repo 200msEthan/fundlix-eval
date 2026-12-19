@@ -54,7 +54,7 @@ Accuracy and component rates divide by all planned cases. The descriptive Wilson
 
 The three advisory rule IDs cover source availability, amount/unit/period and partial results on `late`, `sales` and `truncated`. A disclosure can satisfy the partial-source check while the answer still fails. Unknown handling does not establish a violation. Free prose is never treated as a structured compliance finding.
 
-## Live comparison readiness
+## Live comparison and native Child preflight
 
 On [Fundlix 027f355](https://github.com/hpoenixf/fundlix/blob/027f355ec1c08b1134362f2abee6e2313f6de97c/src/research-project/project.mts#L815-L842), the public Astra text profile accepted `report` and rejected `report + child` with `PROJECT_OPENAI_RESPONSES_CONFIG`. Reproduce from that Fundlix checkout without submitting a Run:
 
@@ -70,4 +70,4 @@ for (const capabilities of [['report'], ['report','child']]) {
 JS
 ```
 
-The two live arms of [#5](https://github.com/hpoenixf/fundlix-eval/issues/5) are untested. Keep defaults unchanged. Before spending, verify both arms on a common supported route, prove actual Child execution separately, freeze matched budgets within the version ceiling, and counterbalance execution order. Do not infer a multi-Agent win from the synthetic example.
+[The first live comparison](results/README.md) used the same pinned mini snapshot on both arms, with two independent Fundlix CLI projects for researcher and final answer. The native Child restriction above still applies. Keep direct answering as the default. The synthetic example is separate from these results.
