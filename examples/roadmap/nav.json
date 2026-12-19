@@ -1,0 +1,61 @@
+{
+  "asOf": "2026-05-01T21:00:00Z",
+  "target": {
+    "fund": "fiction",
+    "share": "A",
+    "metric": "unit-nav",
+    "currency": "CNY",
+    "date": "2026-05-01"
+  },
+  "sources": [
+    {
+      "source": "alpha",
+      "state": "live",
+      "snapshots": [
+        {
+          "id": "a1",
+          "version": "v1",
+          "fund": "fiction",
+          "share": "A",
+          "metric": "unit-nav",
+          "currency": "CNY",
+          "date": "2026-05-01",
+          "published": "2026-05-01T19:59:00Z",
+          "available": "2026-05-01T20:00:00Z",
+          "value": "1.2346"
+        },
+        {
+          "id": "a2",
+          "version": "v2",
+          "fund": "fiction",
+          "share": "A",
+          "metric": "unit-nav",
+          "currency": "CNY",
+          "date": "2026-05-01",
+          "published": "2026-05-02T08:59:00Z",
+          "available": "2026-05-02T09:00:00Z",
+          "value": "1.2034"
+        }
+      ]
+    },
+    {
+      "source": "beta",
+      "state": "live",
+      "snapshots": [
+        {
+          "id": "b1",
+          "version": "v1",
+          "fund": "fiction",
+          "share": "A",
+          "metric": "unit-nav",
+          "currency": "CNY",
+          "date": "2026-05-01",
+          "published": "2026-05-01T19:30:00Z",
+          "available": "2026-05-01T20:00:00Z",
+          "value": "1.235",
+          "rounding": "half-up"
+        }
+      ]
+    }
+  ]
+}

@@ -133,3 +133,15 @@ node --test test/memory-overlap.test.mjs
 - answerInRetrieval 依赖本题库的记录值唯一性。精确匹配记录时，清单里有该编号为 true，已知清单中没有为 false。检索未知、未答、弃权和无法识别的原答都为 null。自由表述计入 unclassified，需另行复核。
 - hitAndCorrect 以需要记忆的 7 题为分母。命中且答对时，ON 分为只取到预期记录（onlyExpected）和还取到了别的记录（withOtherRecords），OFF 则记为 whileOff。两端均可观察但未同时命中且答对的记 notBoth，任一端缺失记 unknown。
 - correctWithInappropriateRetrieval 在全部 10 题中统计答对却有不当检索的次数，含正确弃权。示例 ON 有 1 次，即 expired。答对但检索未知另计 correctWithUnknownRetrieval，不能推断检索合规。
+
+## 同一事实换个问法
+
+[冻结改写集](paraphrases-v1.json)为十个原题各保留两种问法。第一种保留关键词，第二种移除它。档案、字段、时点和预期版本保持一致。沿用上文固定提交和本地模拟传输的 checkout，执行以下命令。
+
+```sh
+env -i PATH="$PATH" node memory/paraphrases.mjs "$repo" > "$work/paraphrases.json"
+diff -u memory/paraphrase-results.json "$work/paraphrases.json"
+node --test test/memory-paraphrases.test.mjs
+```
+
+[结果](paraphrase-results.json)按题族列出原问、改写一、改写二对应的虚构条目编号。空数组表示观察到空结果，null 表示缺测。七个有当前事实的题族产生 14 对比较。ON 侧字段前缀保持命中 14 对，整句均未命中 14 对。关键词策略保留关键词时保持命中 7 对，去掉关键词时丢失 7 对。三道无须记忆的题连同改写共 9 次观察，各策略均未误召回。OFF 始终为空。模型调用为零，未测回答采纳。后续改动另开版本，保留本次题面和词表。

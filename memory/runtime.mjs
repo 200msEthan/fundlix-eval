@@ -90,7 +90,7 @@ export function keyword(question) {
   return words.length === 1 ? words[0] : question;
 }
 
-async function exercise(repo, root, strategy, queries) {
+async function exercise(repo, root, strategy, queries, prompts = questions) {
   const load = (name) => import(pathToFileURL(join(repo, 'src', name)).href);
   const { openMemoryLibrary } = await load('memory/library.mts');
   const { runMemoryRecall } = await load('memory-recall-demo.mjs');
@@ -105,7 +105,7 @@ async function exercise(repo, root, strategy, queries) {
         owner,
         await openMemoryLibrary({ directory: join(root, owner), writable: true })
       );
-    const ordered = questions.slice().sort((a, b) => a[3].localeCompare(b[3]));
+    const ordered = prompts.slice().sort((a, b) => a[3].localeCompare(b[3]));
     for (const [i, [id, owner, field, day, question]] of ordered.entries()) {
       while (edits.length && edits[0].day <= day) {
         const edit = edits.shift();
@@ -143,10 +143,8 @@ async function exercise(repo, root, strategy, queries) {
   };
 }
 
-if (isMain(import.meta)) {
-  check(process.argv.length === 3 ||
-    (process.argv.length === 4 && process.argv[3] === '--queries'), 'USAGE');
-  const repo = realpathSync(process.argv[2]);
+export async function withFixture(checkout, run) {
+  const repo = realpathSync(checkout);
   const git = (...args) =>
     execFileSync('git', args, {
       cwd: repo,
@@ -156,19 +154,30 @@ if (isMain(import.meta)) {
   check(git('rev-parse', 'HEAD') === revision && !git('status', '--porcelain'), 'CHECKOUT_CHANGED');
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'fundlix-fiction-'));
   try {
+    return await run((strategy, queries, prompts) => {
+      check(['field', 'literal', 'keyword'].includes(strategy), 'INVALID_STRATEGY');
+      if (prompts) check(prompts.every(([id]) => /^[a-z0-9-]+$/.test(id)), 'INVALID_PROMPT_ID');
+      return exercise(repo, mkdtempSync(join(root, strategy + '-')), strategy, queries, prompts);
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+if (isMain(import.meta)) {
+  check(process.argv.length === 3 ||
+    (process.argv.length === 4 && process.argv[3] === '--queries'), 'USAGE');
+  await withFixture(process.argv[2], async captureRows => {
     if (process.argv[3] === '--queries') {
       const variants = {};
       for (const strategy of ['field', 'literal', 'keyword']) {
-        const dir = mkdtempSync(join(root, strategy + '-'));
         const queries = {};
-        const capture = await exercise(repo, dir, strategy, queries);
+        const capture = await captureRows(strategy, queries);
         variants[strategy] = { queries, capture };
       }
       process.stdout.write(selectionJson({
         schema: 'fundlix-memory-queries@1', variants
       }));
-    } else process.stdout.write(selectionJson(await exercise(repo, root, 'field')));
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+    } else process.stdout.write(selectionJson(await captureRows('field')));
+  });
 }

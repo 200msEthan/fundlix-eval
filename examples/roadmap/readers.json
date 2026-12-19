@@ -1,0 +1,114 @@
+{
+  "sample": "fiction",
+  "version": "v1",
+  "records": [
+    {
+      "sample": "fiction",
+      "version": "v1",
+      "person": "p1",
+      "attempt": 1,
+      "developer": true,
+      "hint": false,
+      "ran": true,
+      "located": true,
+      "explained": true,
+      "blocker": null
+    },
+    {
+      "sample": "fiction",
+      "version": "v1",
+      "person": "p2",
+      "attempt": 1,
+      "developer": true,
+      "hint": false,
+      "ran": true,
+      "located": true,
+      "explained": true,
+      "blocker": null
+    },
+    {
+      "sample": "fiction",
+      "version": "v1",
+      "person": "p3",
+      "attempt": 1,
+      "developer": false,
+      "hint": false,
+      "ran": true,
+      "located": true,
+      "explained": true,
+      "blocker": null
+    },
+    {
+      "sample": "fiction",
+      "version": "v1",
+      "person": "p4",
+      "attempt": 1,
+      "developer": false,
+      "hint": false,
+      "ran": true,
+      "located": true,
+      "explained": true,
+      "blocker": null
+    },
+    {
+      "sample": "fiction",
+      "version": "v1",
+      "person": "p5",
+      "attempt": 1,
+      "developer": false,
+      "hint": false,
+      "ran": true,
+      "located": true,
+      "explained": true,
+      "blocker": null
+    },
+    {
+      "sample": "fiction",
+      "version": "v1",
+      "person": "p6",
+      "attempt": 1,
+      "developer": false,
+      "hint": false,
+      "ran": false,
+      "located": null,
+      "explained": null,
+      "blocker": "installation"
+    },
+    {
+      "sample": "fiction",
+      "version": "v1",
+      "person": "p6",
+      "attempt": 2,
+      "developer": false,
+      "hint": true,
+      "ran": true,
+      "located": true,
+      "explained": true,
+      "blocker": null
+    },
+    {
+      "sample": "fiction",
+      "version": "v1",
+      "person": "p7",
+      "attempt": 1,
+      "developer": false,
+      "hint": false,
+      "ran": false,
+      "located": null,
+      "explained": null,
+      "blocker": "startup"
+    },
+    {
+      "sample": "fiction",
+      "version": "v1",
+      "person": "p7",
+      "attempt": 2,
+      "developer": false,
+      "hint": true,
+      "ran": true,
+      "located": true,
+      "explained": true,
+      "blocker": null
+    }
+  ]
+}
