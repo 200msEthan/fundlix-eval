@@ -121,3 +121,15 @@ node src/score-fundlix.mjs --regrade \
 ## 参与贡献
 
 [选择新人题、认领并提交可复验的 PR](../CONTRIBUTING.md)。
+
+### 原答落盘后自动评（可选）
+先按 v2 绑定本批十道题，再在独立终端运行
+`node integrations/observe.mjs watch /private/batch`。它先输出十题各自的状态；
+各题原始报告写到清单规定的 `reports/<caseId>.report.json` 后，自动输出新的判断。
+写入方先写临时文件，再重命名到正式路径。启动时和每五秒的补扫会处理错过的文件通知。
+只看当前结果用 `node integrations/observe.mjs once /private/batch`。
+
+不重发问题，不查询模型计费或用量，不调用 Judge。原答仍须绑定正确的 Run。
+没落盘或仍在执行标 pending；失败或不可信的原答标 unscored，不当零分。
+同一原答、题库与评分器版本只在私有 `live-scores/` 留一份结果。此入口只做本机规则评分，
+不代表预发工作台已接入，也不替代在线 Judge 或人工复核。

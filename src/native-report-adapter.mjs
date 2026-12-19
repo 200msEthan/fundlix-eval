@@ -24,7 +24,7 @@ function require(value, code) {
 
 // Usage is a separate original-request authority. Neither run report nor field
 // presence in #403's opt-in run-work diagnostics provides verified token counts.
-function project(spec, report, reportSha256) {
+export function project(spec, report, reportSha256) {
   const base = { caseId: spec.caseId, caseVersion: spec.caseVersion, rubricVersion: spec.rubricVersion };
   const source = { ...base, promptSha256: spec.promptSha256, runId: spec.runId, reportSha256, answerSha256: null, usage: 'unknown' };
   if (reportSha256 === null) return { row: { ...base, status: 'pending' }, source: { ...source, state: 'no-report' } };
