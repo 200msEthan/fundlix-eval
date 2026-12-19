@@ -132,3 +132,29 @@ Use the unchanged v1 submission manifest and original report files. The tool ver
 ## Contributing
 
 [Pick a starter, claim it, and submit verifiable results](../CONTRIBUTING.md).
+
+### Observe published original reports as they arrive (optional)
+Prepare a fresh v2 ten-case batch before answering. In a separate terminal, run
+`node integrations/observe.mjs watch /private/batch`. It first emits all ten
+case states, then changes as Fundlix reports arrive in the prebound
+`reports/<caseId>.report.json` locations. Producers should write a temporary
+file and rename it into place. A scan at startup and every five seconds also
+handles missed filesystem notifications. For a single scan or another consumer,
+run `node integrations/observe.mjs once /private/batch`.
+
+For a custom release plan, materialize exactly the ten frozen v2 cases in
+manifest order as `release-casebook.json` inside the batch directory before
+submitting any prompt. Record this file's byte SHA-256 in the original
+`tasks.json.casebookSha256` (not the digest of a larger selection bank). Pass
+`--casebook release-casebook.json` after the batch path for both commands.
+Omitting it keeps the bundled v2 integration. A changed file, different case
+order or invalid binding is rejected before scoring, including on restart.
+
+The adapter never submits a prompt, looks up usage, calls a judge or changes the
+source files. A completed, consistently bound original can pass, fail or be blocked;
+missing/active stays pending and failed or invalid is unscored. Results are private,
+one immutable file per original fingerprint, casebook and evaluator version in
+`live-scores/`. Repeated observations reuse that file. This is a local rule
+observer, not a hosted API, a stage deployment, an online judge or human review.
+
+Each scan checks question bytes, rubric, task list and Run bindings. A different valid batch returns BATCH_CHANGED. Inspect the files and restart observation for the new batch. Saved scores are checked against a fresh evaluation of each original. A mismatch leaves the file intact and marks that row INVALID_SAVED_SCORE.
