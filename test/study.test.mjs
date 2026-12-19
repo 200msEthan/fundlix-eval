@@ -203,3 +203,36 @@ test('adapter-pending failures never seal a terminal snapshot or replay work', (
   assert.equal(x.call('recover', x.repo).terra.passed, 1);
   assert.equal(x.count(), 1);
 });
+
+test('recovery checks an unscored local original against a fresh same-Run report', (t) => {
+  const x = fixture(t);
+  x.live('first');
+  // Crash after publishing the original but before the score became durable.
+  const score = join(x.state, 'terra-sales.score');
+  rmSync(score);
+  x.set('fail');
+  reject(() => x.call('recover', x.repo), 'READBACK_CHANGED');
+  assert.equal(existsSync(score), false);
+  assert.equal(x.call('status').terra.pending, 1);
+  x.set('pass');
+  assert.equal(x.call('recover', x.repo).terra.passed, 1);
+  assert.equal(x.count(), 1);
+});
+
+test('an unavailable report leaves its row pending while later runs recover', (t) => {
+  const x = fixture(t, ['terra', 'luna']);
+  x.set('missing');
+  x.set('missing', 'luna');
+  x.live('first');
+  x.live('next');
+  x.set('unavailable');
+  x.set('pass', 'luna');
+  reject(() => x.call('recover', x.repo), 'READBACK_UNAVAILABLE');
+  const partial = x.call('status');
+  assert.equal(partial.terra.pending, 1);
+  assert.equal(partial.luna.passed, 1);
+  x.set('pass');
+  assert.equal(x.call('recover', x.repo).terra.passed, 1);
+  assert.equal(x.count(), 1);
+  assert.equal(x.count('luna'), 1);
+});
