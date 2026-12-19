@@ -3,7 +3,7 @@ import { selectionJson } from '../src/frozen-selection.mjs';
 import { check, digest, hash, plan, suite } from './freeze.mjs';
 import { unknown } from './evidence.mjs';
 import { grade, compare } from './report.mjs';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 
 export function demo(side) {
   const frozen = plan({
@@ -69,7 +69,7 @@ async function run([command, ...args]) {
   }
   throw Error('USAGE');
 }
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isMain(import.meta)) {
   try {
     process.stdout.write(selectionJson(await run(process.argv.slice(2))));
   } catch (error) {

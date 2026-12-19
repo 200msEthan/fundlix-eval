@@ -1,4 +1,4 @@
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { check, digest, hash, plan } from '../pilot/freeze.mjs';
 import { unknown } from '../pilot/evidence.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
@@ -79,7 +79,7 @@ export function example(negative = false) {
   return { frozen, evidence, policy, observations };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   const [variant, key] = process.argv.slice(2);
   check(
     ['positive', 'negative'].includes(variant) &&

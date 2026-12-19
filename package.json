@@ -56,6 +56,7 @@
     "examples/native/manifest.json",
     "examples/native/v1.4-cli-cases-v2.json",
     "examples/native/v1.4-cli-cases.json",
+    "src/is-main.mjs",
     "src/cli-batch.mjs",
     "src/comparison-matrix.mjs",
     "examples/native/agent-model-matrix.json",

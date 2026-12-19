@@ -1,7 +1,7 @@
 // Descriptive statistics for the repository's published 30-task cohorts only.
 // A scored answer is binary. The missingness interval never imputes a vote.
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { check, digest, groups, hash, plan, suite, suiteSha256 } from '../pilot/freeze.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
 
@@ -235,7 +235,7 @@ export function study(doc) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   const key = process.argv[2];
   check(
     process.argv.length === 3 && ['models', 'terra', 'phase1', 'astra-stopped'].includes(key),

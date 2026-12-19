@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { check, digest } from '../pilot/freeze.mjs';
 import { readJson } from '../src/native-report-adapter.mjs';
 
@@ -48,7 +48,7 @@ export function render(packet) {
   return html.replace('<!--PACKET-->', () => json);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   check(process.argv.length === 3, 'USAGE');
   process.stdout.write(render((await readJson(process.argv[2])).doc));
 }

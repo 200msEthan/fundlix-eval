@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { isDeepStrictEqual as same } from 'node:util';
 import { adaptManifest } from '../src/native-report-adapter.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
@@ -590,7 +590,7 @@ export async function main([mode, path, ...args], emit = () => {}) {
   check(!unavailable, 'READBACK_UNAVAILABLE');
   return (await summarize(study)).counts;
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   try {
     const output = await main(process.argv.slice(2), (row) => console.error(JSON.stringify(row)));
     process.stdout.write(selectionJson(output));

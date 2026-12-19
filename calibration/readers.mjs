@@ -1,5 +1,5 @@
 // Compare two local annotation exports. No model judgment or reference labels.
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { stat } from 'node:fs/promises';
 import { check } from '../pilot/freeze.mjs';
 import { readJson } from '../src/native-report-adapter.mjs';
@@ -58,7 +58,7 @@ export function compareReaders(packet, left, right) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   try {
     const files = process.argv.slice(2);
     check(files.length === 3, 'USAGE');

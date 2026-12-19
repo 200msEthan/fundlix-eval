@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { check, hash } from '../pilot/freeze.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
 import { suiteSha256 } from './compare.mjs';
@@ -142,7 +143,7 @@ async function exercise(repo, root, strategy, queries) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   check(process.argv.length === 3 ||
     (process.argv.length === 4 && process.argv[3] === '--queries'), 'USAGE');
   const repo = realpathSync(process.argv[2]);

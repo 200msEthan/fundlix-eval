@@ -1,6 +1,6 @@
 // Offline comparison of standalone answer sets. Only collectCandidate invokes a caller-supplied agent.
 import { createHash } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { evaluate, runEvaluation } from '../index.mjs';
 import { planMatrix } from '../src/comparison-matrix.mjs';
 import { selectionJson, verifySelection } from '../src/frozen-selection.mjs';
@@ -95,7 +95,7 @@ export function compareCandidates(book, selection, config, captures) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   try {
     const paths = process.argv.slice(2);
     check(paths.length >= 3, 'USAGE');

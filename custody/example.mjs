@@ -1,6 +1,6 @@
 // A self-contained demonstration. No key files, provider access or production trust roots.
 import { generateKeyPairSync, sign, verify } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { demo } from '../pilot/cli.mjs';
 import { check, digest, hash } from '../pilot/freeze.mjs';
 import { validate } from '../pilot/evidence.mjs';
@@ -113,7 +113,7 @@ export function fixture() {
   return { bundle: { artifact, receipt, capture }, trust };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   const { bundle, trust } = fixture();
   const verified = inspect(bundle, trust);
   const negatives = {};

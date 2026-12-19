@@ -1,4 +1,4 @@
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { check, digest, hex } from '../pilot/freeze.mjs';
 import { readJson } from '../src/native-report-adapter.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
@@ -206,7 +206,7 @@ export function calibrate(plan, votes) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   const args = process.argv.slice(2);
   check(args.length === 2, 'USAGE');
   const [plan, votes] = await Promise.all(args.map(async (p) => (await readJson(p)).doc));

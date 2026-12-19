@@ -1,5 +1,5 @@
 // Exploratory pattern counts on already-scored originals. Never reclassify a verdict.
-import { pathToFileURL } from 'node:url';
+import { isMain } from '../src/is-main.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { check, suite } from '../pilot/freeze.mjs';
 import { grade } from '../pilot/report.mjs';
@@ -44,7 +44,7 @@ export function diagnose(plan, evidence) {
   return { report, counts: { categories, equations } };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta)) {
   try {
     const paths = process.argv.slice(2);
     check(paths.length === 2 || paths.length === 4, 'USAGE');

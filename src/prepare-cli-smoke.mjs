@@ -1,8 +1,8 @@
 // Offline handoff for the frozen v1.4 CLI release smoke. This does not run Fundlix.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { isMain } from './is-main.mjs';
 import { readJson } from './native-report-adapter.mjs';
 import { selectionJson, verifySelection } from './frozen-selection.mjs';
 
@@ -123,7 +123,7 @@ async function main([command, directory, ...rest]) {
     throw Error('USAGE');
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta)) {
   main(process.argv.slice(2)).catch(error => {
     const code = error?.code === 'EEXIST' ? 'OUTPUT_MUST_BE_NEW'
       : /^[A-Z_]+$/.test(error?.message) ? error.message : 'INVALID_INPUT_OR_OUTPUT';

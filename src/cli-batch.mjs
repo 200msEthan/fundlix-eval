@@ -3,7 +3,8 @@ import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { link, mkdir, mkdtemp, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isMain } from './is-main.mjs';
 import { promisify } from 'node:util';
 import { collect, prepare } from './prepare-cli-smoke.mjs';
 import { scoreFundlix } from './score-fundlix.mjs';
@@ -157,7 +158,7 @@ async function main(args) {
   process.stdout.write(json(summary));
 }
 
-if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta)) {
   main(process.argv.slice(2)).catch(error=>{
     const code=/^[A-Z_]+$/.test(error?.message)?error.message:'INVALID_BATCH_OR_FILES';
     process.stderr.write('Fundlix CLI batch: '+code+(code==='USAGE'
