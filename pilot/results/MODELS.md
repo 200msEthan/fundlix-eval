@@ -31,3 +31,5 @@
 node --test test/model-pilot.test.mjs
 node -e 'const d=require("./pilot/results/models.json"); console.table(Object.values(d.reports).map(r=>r.summary),["planned","completed","passed","accuracy","abstentionRate"])'
 ```
+
+[Terra 对 Luna 原答的独立复核与局限](ADVISORY.md)
