@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [CLI guide](docs/cli.md) · [Contribute](CONTRIBUTING.md) · [Roadmap](https://github.com/hpoenixf/fundlix-eval/issues/14)
 
-**Fundlix Eval helps you answer a practical question: when a financial research agent gives a plausible answer, can you check what it got right, what it missed, and which evidence it used?** Today it scores saved [Fundlix](https://github.com/hpoenixf/fundlix) CLI reports or plain answers with explicit rules. The next layer adds a real model judge and human review over those same originals.
+**Fundlix Eval helps you answer a practical question: when a financial research agent gives a plausible answer, can you check what it got right, what it missed, and which evidence it used?** Today it scores saved [Fundlix](https://github.com/hpoenixf/fundlix) CLI reports or plain answers with explicit rules. [Explore the live comparisons and offline viewer](https://github.com/hpoenixf/fundlix-eval/blob/main/docs/studies.md). An independent model reviewed 30 saved answers. Human calibration is still pending.
 
 ## Install from npm
 

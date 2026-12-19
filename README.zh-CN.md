@@ -2,7 +2,7 @@
 
 [English](README.md) · [CLI 操作指南](docs/cli.zh-CN.md) · [参与贡献](CONTRIBUTING.md) · [路线图](https://github.com/hpoenixf/fundlix-eval/issues/14)
 
-**金融研究 Agent 给出一个听起来靠谱的答案，怎么查它答对了什么、漏了什么、用了哪份证据？** Fundlix Eval 现在可以按明确规则给 [Fundlix](https://github.com/hpoenixf/fundlix) 的原始 CLI 报告或文本答复评分。下一步，在同一份原答上接入真实模型评判，再请人复核。
+**金融研究 Agent 给出一个听起来靠谱的答案，怎么查它答对了什么、漏了什么、用了哪份证据？** Fundlix Eval 现在可以按明确规则给 [Fundlix](https://github.com/hpoenixf/fundlix) 的原始 CLI 报告或文本答复评分。[查看模型与单双 Agent 横评，离线逐题对照](https://github.com/hpoenixf/fundlix-eval/blob/main/docs/studies.md)。独立模型已复核 30 份原答，人工校准尚未完成。
 
 ## 从 npm 安装
 
