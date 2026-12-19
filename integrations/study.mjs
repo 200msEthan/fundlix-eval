@@ -22,8 +22,18 @@ import { grade, compare } from '../pilot/report.mjs';
 import { unknown } from '../pilot/evidence.mjs';
 
 const routes = { luna: 'gpt-6-luna', terra: 'gpt-6.1-terra', astra: 'gpt-6.3-astra' };
-const save = (path, value) =>
-  writeFileSync(path, selectionJson(value), { flag: 'wx', mode: 0o600 });
+// Publish complete bytes without replacing another operator's reservation.
+// An interrupted write can leave a private scratch directory, never a partial marker.
+function save(path, value) {
+  const scratch = mkdtempSync(path + '.writing-');
+  try {
+    const staged = join(scratch, 'data');
+    writeFileSync(staged, selectionJson(value), { flag: 'wx', mode: 0o600 });
+    linkSync(staged, path);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
 function bytes(path) {
   check(realpathSync(path) === path, 'PATH_CHANGED');
   return readFileSync(path);
@@ -258,10 +268,17 @@ function checkMarkers(study, job) {
   const id = marker(study, job);
   const submitted = existsSync(file('submitted')),
     started = existsSync(file('work'));
-  check(
-    same(load(file('reserved')), id) && same(load(file('manifest')), manifest(job)),
-    'RESERVATION_CHANGED'
-  );
+  check(same(load(file('reserved')), id), 'RESERVATION_CHANGED');
+  if (!existsSync(file('manifest'))) {
+    // The process can stop between reserving the slot and writing the manifest.
+    check(
+      !submitted && !started &&
+        !['usage', 'report.json', 'score', 'rejected'].some((k) => existsSync(file(k))),
+      'RESERVATION_CHANGED'
+    );
+    return { submitted, started };
+  }
+  check(same(load(file('manifest')), manifest(job)), 'RESERVATION_CHANGED');
   if (submitted) check(same(load(file('submitted')), id), 'SUBMISSION_CHANGED');
   if (started) check(submitted && same(load(file('work')), id), 'WORK_CHANGED');
   return { submitted, started };
