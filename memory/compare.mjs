@@ -14,6 +14,9 @@ const { facts, questions } = JSON.parse(bytes);
 const records = new Map(
   facts.map(([id, owner, field, from, to, value]) => [id, { id, owner, field, from, to, value }])
 );
+const byValue = new Map([...records.values()].map(f => [f.value, f]));
+check(byValue.size === records.size && !byValue.has('ABSTAIN'), 'AMBIGUOUS_VALUE');
+export const answerRevision = value => byValue.get(value)?.id ?? null;
 const modes = ['off', 'on'];
 const controls = {
   model: 'scripted-v1',
@@ -110,7 +113,7 @@ function summarize(mode, items, captured = false) {
       row.answer === null ||
         row.answer === 'ABSTAIN' ||
         (captured && typeof row.answer === 'string' && row.answer.isWellFormed()) ||
-        [...records.values()].some((f) => f.value === row.answer),
+        byValue.has(row.answer),
       'ANSWER'
     );
     observations.set(row.id, row);
@@ -119,7 +122,7 @@ function summarize(mode, items, captured = false) {
     const obs = observations.get(id);
     const recalled = obs?.retrieved?.map((k) => records.get(k)) ?? null;
     const value = obs?.answer ?? null;
-    const used = [...records.values()].find((f) => f.value === value);
+    const used = byValue.get(value);
     const classified = !!used || value === 'ABSTAIN';
     const mismatch = (f) => f.owner !== owner;
     const stale = (f) => !mismatch(f) && f.field === field && f.to !== null && f.to <= day;

@@ -115,3 +115,21 @@ env -i PATH="$PATH" node memory/runtime.mjs "$repo" --queries > "$work/queries.j
 cmp memory/query-results.json "$work/queries.json"
 node --test test/memory-runtime.test.mjs
 ```
+
+## 答错的值在检索结果里吗
+
+`correction` 检索到了更正记录 a2，回答却给出旧值 AA。回看检索清单，旧记录 a1 没有出现在里面。另一题 `isolation` 同时检索到本户和另一户的记录，回答恰好给出了另一户的值。两题都答错，但第一题需要追查答案从哪里来，第二题还需要检查档案隔离。
+
+```sh
+out=$(mktemp -d)
+node memory/compare.mjs example > "$out/pair.json"
+node memory/overlap.mjs "$out/pair.json" > "$out/overlap.json"
+node -e 'const r=require(process.argv[1]).on; console.table(r.rows,["id","hit","correct","inappropriateRetrieval","answerInRetrieval"]); console.log(r.hitAndCorrect)' "$out/overlap.json"
+node --test test/memory-overlap.test.mjs
+```
+
+已有独立采集文件时，用 `node memory/overlap.mjs plan.json capture.json`。命令先用原评分器校验输入，保留原分数。输出只含分类、题号、计数和摘要，不回显回答或档案。三种错误（旧值、未来值、其他档案的值）各自统计回答对应的那条记录是否在检索清单里。合成示例 ON 的三种错误各 1 次，旧值未出现，未来值和其他档案的值都出现了。同一值出现在两处仍无法证明回答的因果来源。
+
+- answerInRetrieval 依赖本题库的记录值唯一性。精确匹配记录时，清单里有该编号为 true，已知清单中没有为 false。检索未知、未答、弃权和无法识别的原答都为 null。自由表述计入 unclassified，需另行复核。
+- hitAndCorrect 以需要记忆的 7 题为分母。命中且答对时，ON 分为只取到预期记录（onlyExpected）和还取到了别的记录（withOtherRecords），OFF 则记为 whileOff。两端均可观察但未同时命中且答对的记 notBoth，任一端缺失记 unknown。
+- correctWithInappropriateRetrieval 在全部 10 题中统计答对却有不当检索的次数，含正确弃权。示例 ON 有 1 次，即 expired。答对但检索未知另计 correctWithUnknownRetrieval，不能推断检索合规。
