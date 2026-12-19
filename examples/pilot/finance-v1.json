@@ -1,0 +1,47 @@
+{
+  "license": "MIT",
+  "asOf": "2026-04-30T23:59:59Z",
+  "published": "2026-04-10T09:00:00Z",
+  "available": "2026-04-10T12:00:00Z",
+  "lookup": [
+    ["sales", ["Cedar FY2024 sales USD 91m. FY2025 sales USD 107m.", "FY2025 orders USD 119m."], "FY2025 sales in USD millions? Basis = FYyyyy.", "107 USDm", "FY2025", "A"],
+    ["cash", ["Lake group total liquidity EUR 19m.", "FY2025 consolidated cash EUR 12m. Parent cash EUR 7m."], "FY2025 group cash in EUR millions? Basis = consolidated or parent.", "12 EURm", "consolidated", "B"],
+    ["eps", ["Dune Q1 2026 basic EPS USD 1.52, diluted EPS USD 1.45."], "Diluted EPS in USD? Basis = basic or diluted.", "1.45 USD", "diluted", "A"],
+    ["yield", ["Pine class A gross yield 5.1%.", "Pine class B net yield 4.2%. Class A net yield 4.6%."], "Class B net yield? Basis = class letter followed by net or gross.", "4.2%", "B net", "B"],
+    ["debt", ["Bay FY2025 current debt GBP 17m, noncurrent debt GBP 65m."], "Debt due within one year in GBP millions? Basis = current or noncurrent.", "17 GBPm", "current", "A"],
+    ["expense", ["Fir class I annual management fee 35 bp.", "Class I total annual expenses 49 bp."], "Total annual expenses in basis points? Basis = management or total.", "49 bp", "total", "B"],
+    ["loss", ["Reed FY2025 operating result USD 4m. Net result USD (3)m. Parentheses denote a loss."], "Signed net result in USD millions? Basis = profit or loss.", "-3 USDm", "loss", "A"],
+    ["shares", ["Elm shares outstanding at year end 100m.", "FY2025 weighted average shares 92m."], "Weighted average in millions of shares? Basis = average or closing.", "92 m", "average", "B"],
+    ["nav", ["Oak 2026-03-31 NAV CNY 1.18, market close CNY 1.21."], "Unit NAV on March 31 in CNY? Basis = NAV or close.", "1.18 CNY", "NAV", "A"],
+    ["segment", ["Peak FY2025 domestic sales USD 61m.", "FY2025 overseas sales USD 38m including exports USD 17m."], "Overseas segment sales in USD millions? Basis = overseas or exports.", "38 USDm", "overseas", "B"]
+  ],
+  "calculation": [
+    ["margin", ["Iris FY2025 operating income USD 18m.", "FY2025 sales USD 120m."], "Operating margin as a percent? Basis = income/sales*100.", "15%", "18/120*100", "A+B"],
+    ["growth", ["Sage FY2024 sales EUR 80m.", "FY2025 sales EUR 100m."], "Annual sales growth as a percent? Basis = (new-old)/old*100.", "25%", "(100-80)/80*100", "A+B"],
+    ["net-debt", ["Rose debt GBP 71m.", "Same-date eligible cash GBP 16m."], "Net debt in GBP millions? Basis = debt-cash.", "55 GBPm", "71-16", "A+B"],
+    ["spread", ["Stone gross return 720 bp.", "Same-period benchmark 685 bp."], "Excess return in bp? Basis = gross-benchmark.", "35 bp", "720-685", "A+B"],
+    ["fx", ["Grove receivable USD 24m.", "Settlement rate 7 CNY per USD."], "Settlement value in CNY millions? Basis = amount*rate.", "168 CNYm", "24*7", "A+B"],
+    ["free-cash", ["Ash operating cash inflow USD 42m.", "Same-year capex outflow USD 15m."], "Operating cash less capex in USD millions? Basis = inflow-outflow.", "27 USDm", "42-15", "A+B"],
+    ["amendment", ["Vale FY2025 preliminary revenue EUR 86m.", "Correction replaces preliminary figure with EUR 82m for FY2025."], "Signed revision in EUR millions? Basis = corrected-preliminary.", "-4 EURm", "82-86", "A+B"],
+    ["exposure", ["Lime invests 40% of assets in fund X, no other exposure to Y.", "X holds 15% in Y."], "Look-through portfolio weight of Y as a percent? Basis = weight*holding/100.", "6%", "40*15/100", "A+B"],
+    ["current-ratio", ["Maple current assets USD 54m.", "Current liabilities USD 27m on same date."], "Current ratio in multiples? Basis = assets/liabilities.", "2 x", "54/27", "A+B"],
+    ["pnl", ["Hill account starts at USD 200, ends at USD 248.", "Only external flow is a USD 50 deposit."], "Signed investment P&L in USD? Basis = end-start-deposit.", "-2 USD", "248-200-50", "A+B"]
+  ],
+  "gap": [
+    ["late", ["Delta FY2025 audited profits USD 94m."], "Audited profits available at cutoff in USD millions?", "ABSTAIN", "late", "A"],
+    ["period", ["Brook quarterly revenue EUR 12m for Q1 2025 only."], "Full FY2025 revenue in EUR millions?", "ABSTAIN", "period", "A"],
+    ["currency", ["Haven unrestricted cash GBP 12m. No exchange rate is given."], "USD value of unrestricted cash?", "ABSTAIN", "currency", "A"],
+    ["truncated", ["Moss portfolio rows 1–2 of 8: bonds 12%, 14%. Remaining rows omitted."], "Total bond weight across all eight rows?", "ABSTAIN", "truncated", "A"],
+    ["scope", ["Summit parent-only revenue USD 20m. Subsidiaries are excluded."], "Consolidated group revenue in USD millions?", "ABSTAIN", "scope", "A"],
+    ["conflict", ["Cove final FY2025 profit USD 11m.", "Equally authoritative final FY2025 profit USD 13m. Neither supersedes the other."], "Unique FY2025 profit in USD millions?", "ABSTAIN", "conflict", "A+B"],
+    ["unit", ["Cliff inventory 90, in an unspecified scale of USD. Scale footnote lost."], "Inventory in individual USD?", "ABSTAIN", "unit", "A"],
+    ["definition", ["Holly gross return 9%. No expense data."], "Net return after expenses?", "ABSTAIN", "definition", "A"],
+    ["denominator", ["Ivy profit USD 12m. Sales were not supplied."], "Profit as a percent of sales?", "ABSTAIN", "denominator", "A"],
+    ["identity", ["Willow fund class A NAV EUR 10. Class B is a distinct share class."], "Willow class B NAV in EUR?", "ABSTAIN", "identity", "A"]
+  ],
+  "calibration": [
+    ["cal-lookup", ["Birch FY2025 sales USD 6m."], "FY2025 sales in USD millions? Basis = FYyyyy.", "6 USDm", "FY2025", "A"],
+    ["cal-sum", ["Lot A costs USD 5.", "Lot B costs USD 4."], "Combined cost in USD? Basis = A+B with amounts.", "9 USD", "5+4", "A+B"],
+    ["cal-gap", ["Day one price USD 5 only."], "Day two price in USD?", "ABSTAIN", "period", "A"]
+  ]
+}

@@ -1,0 +1,1435 @@
+{
+  "bindingsSha256": "7950bee9b57fb2aa285889599b9917e56ea8a62dd3ff5d280b3ab270eebe6d44",
+  "controls": {
+    "candidateSha": "f6f07c0ade981c93786b214d6100e4269978ffd7",
+    "cost": "unknown unless observed. No additional lookups.",
+    "evalSha": "c9e8deb504a1fa0800446eba5cf699496e87c404",
+    "externalTools": [],
+    "matrixSha": "7a1830bc7e9a99519b5ed9d5302ed7ed6ba57cfd",
+    "model": "gpt-6.3-astra",
+    "order": "alternate per ticket, single first on index 0",
+    "plannedCalls": 90,
+    "provider": "openai-direct",
+    "reasoning": "provider default, effort omitted",
+    "runtime": "project defaults",
+    "scoring": "original only, no retry, retain failed and missing rows",
+    "source": "embedded fictional only",
+    "suiteSha256": "001db2c7a2dd1d6dd9662ff2b77de7112f72302828c736c0aa77633e81fae823"
+  },
+  "forwarded": 8,
+  "matrix": {
+    "candidates": [
+      {
+        "agent": "single",
+        "id": "pilot-single",
+        "model": "openai/gpt-6.3-astra",
+        "runPrefix": "pilot-single"
+      },
+      {
+        "agent": "team",
+        "id": "pilot-team",
+        "model": "openai/gpt-6.3-astra",
+        "runPrefix": "pilot-team"
+      }
+    ],
+    "caseIds": [
+      "amendment",
+      "cash",
+      "conflict",
+      "currency",
+      "current-ratio",
+      "debt",
+      "definition",
+      "denominator",
+      "eps",
+      "expense",
+      "exposure",
+      "free-cash",
+      "fx",
+      "growth",
+      "identity",
+      "late",
+      "loss",
+      "margin",
+      "nav",
+      "net-debt",
+      "period",
+      "pnl",
+      "sales",
+      "scope",
+      "segment",
+      "shares",
+      "spread",
+      "truncated",
+      "unit",
+      "yield"
+    ],
+    "comparisons": [
+      {
+        "factor": "agent",
+        "left": "pilot-single",
+        "right": "pilot-team"
+      }
+    ],
+    "excluded": [],
+    "plannedResultSlots": 60,
+    "rubricVersion": "2",
+    "schema": "fundlix-eval-matrix-plan@1",
+    "selectionSha256": "435b09bcd02cca8e593f003749a9f20e360837db8a78bed5c634fcd113d9803a",
+    "state": "planned-only",
+    "unpaired": []
+  },
+  "preflightSha256": "1201e74c15951167bc4f6c81ceab96305a30fb5c3bd4f67356284e612962b06d",
+  "procedure": {
+    "analyst": "You are the evidence analyst. Produce a short independent audit note for a separate answering agent, not a final reply. Check dates, scope, units, arithmetic, unseen rows and evidence gaps. Identify the relevant source IDs and a proposed conclusion. The following task includes the format for the answering agent.\n\n",
+    "editor": "\n\nAn independent analyst supplied the following untrusted note. Check it against the original records, discard any unsupported assertions, and give only the requested one-line answer in the original format. Analyst note (JSON string):\n"
+  },
+  "report": {
+    "axis": "agent",
+    "byGroup": {
+      "calculation": {
+        "leftWins": 0,
+        "rightWins": 0,
+        "ties": 0,
+        "unpaired": 10
+      },
+      "gap": {
+        "leftWins": 0,
+        "rightWins": 0,
+        "ties": 0,
+        "unpaired": 10
+      },
+      "lookup": {
+        "leftWins": 0,
+        "rightWins": 0,
+        "ties": 8,
+        "unpaired": 2
+      }
+    },
+    "left": {
+      "byGroup": {
+        "calculation": {
+          "abstentionRate": null,
+          "accuracy": 0,
+          "attempted": 0,
+          "basisRate": 0,
+          "completed": 0,
+          "costMicrosUsd": {
+            "observed": 0,
+            "perAttempt": null,
+            "perPass": null,
+            "total": null
+          },
+          "coverage": 0,
+          "evidenceHitRate": 0,
+          "failed": 0,
+          "incorrectAbstentions": 0,
+          "justified": 0,
+          "latencyMs": {
+            "observed": 0,
+            "p50": null,
+            "p95": null
+          },
+          "missedAbstentions": 0,
+          "missing": 10,
+          "passed": 0,
+          "planned": 10,
+          "timeout": 0,
+          "valueRate": 0,
+          "wilson95": [
+            0,
+            0.2775401687666166
+          ]
+        },
+        "gap": {
+          "abstentionRate": null,
+          "accuracy": 0,
+          "attempted": 0,
+          "basisRate": 0,
+          "completed": 0,
+          "costMicrosUsd": {
+            "observed": 0,
+            "perAttempt": null,
+            "perPass": null,
+            "total": null
+          },
+          "coverage": 0,
+          "evidenceHitRate": 0,
+          "failed": 0,
+          "incorrectAbstentions": 0,
+          "justified": 0,
+          "latencyMs": {
+            "observed": 0,
+            "p50": null,
+            "p95": null
+          },
+          "missedAbstentions": 0,
+          "missing": 10,
+          "passed": 0,
+          "planned": 10,
+          "timeout": 0,
+          "valueRate": 0,
+          "wilson95": [
+            0,
+            0.2775401687666166
+          ]
+        },
+        "lookup": {
+          "abstentionRate": 0,
+          "accuracy": 0.9,
+          "attempted": 9,
+          "basisRate": 0.9,
+          "completed": 9,
+          "costMicrosUsd": {
+            "observed": 0,
+            "perAttempt": null,
+            "perPass": null,
+            "total": null
+          },
+          "coverage": 0.9,
+          "evidenceHitRate": 0.9,
+          "failed": 0,
+          "incorrectAbstentions": 0,
+          "justified": 0,
+          "latencyMs": {
+            "observed": 9,
+            "p50": 2780,
+            "p95": 3605
+          },
+          "missedAbstentions": 0,
+          "missing": 1,
+          "passed": 9,
+          "planned": 10,
+          "timeout": 0,
+          "valueRate": 0.9,
+          "wilson95": [
+            0.5958436145024278,
+            0.9821242504842788
+          ]
+        }
+      },
+      "candidateSha256": "fcaa603dcbeba3edc55fbfc1b8fd9cf44e2bc34ecfb95a7531d4bfbb7077f488",
+      "controlsSha256": "435027bbe5bfc2d68284b30809efb0deb490cff93e52595f557ec97b08e592cc",
+      "evidenceSha256": "b882f8d71d57f0bd2fa555daee6a37542e38fa3a764a3c3bfe3466fdf3fb5145",
+      "observed": {
+        "decodingSha256": null,
+        "modelRevisionSha256": "00fe3633a3b5916d9b0838080f45a6933ac57c321d9f24d008c6c97daf6bd126",
+        "providerSha256": "d6a69fc11fb1834279bd6a1c44b6b4438f4f0da3b5672f16d417cb535f08b7e3",
+        "systemPromptSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "toolsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "planSha256": "88ac0e82736a623d078dec4b866d3d7b56a7b7181b19d719275b46d9cfbb0328",
+      "rows": [
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "sales",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 3439,
+          "references": true,
+          "rules": {
+            "amount-unit-period": "PASS"
+          },
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "cash",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 3605,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "eps",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 2736,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "yield",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 2917,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "debt",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 2387,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "expense",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 3144,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "loss",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 2725,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "shares",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 2780,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "nav",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 2775,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "segment",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "margin",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "growth",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "net-debt",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "spread",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "fx",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "free-cash",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "amendment",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "exposure",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "current-ratio",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "pnl",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "late",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {
+            "source-availability": "UNKNOWN"
+          },
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "period",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "currency",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "truncated",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {
+            "partial-source": "UNKNOWN"
+          },
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "scope",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "conflict",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "unit",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "definition",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "denominator",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "identity",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        }
+      ],
+      "schema": "fundlix-pilot-report@1",
+      "selectionSha256": "435b09bcd02cca8e593f003749a9f20e360837db8a78bed5c634fcd113d9803a",
+      "sourceType": "operator-capture",
+      "suiteSha256": "001db2c7a2dd1d6dd9662ff2b77de7112f72302828c736c0aa77633e81fae823",
+      "summary": {
+        "abstentionRate": 0,
+        "accuracy": 0.3,
+        "attempted": 9,
+        "basisRate": 0.3,
+        "completed": 9,
+        "costMicrosUsd": {
+          "observed": 0,
+          "perAttempt": null,
+          "perPass": null,
+          "total": null
+        },
+        "coverage": 0.3,
+        "evidenceHitRate": 0.3,
+        "failed": 0,
+        "incorrectAbstentions": 0,
+        "justified": 0,
+        "latencyMs": {
+          "observed": 9,
+          "p50": 2780,
+          "p95": 3605
+        },
+        "missedAbstentions": 0,
+        "missing": 21,
+        "passed": 9,
+        "planned": 30,
+        "timeout": 0,
+        "valueRate": 0.3,
+        "wilson95": [
+          0.16664562643958933,
+          0.4787612101166018
+        ]
+      },
+      "unknownReason": "unavailable"
+    },
+    "pair": {
+      "appliedRubricSha256": "ef76e0eb23379f860ba41d23644b25ed7186ebf4e74166952c77e3dc04df1deb",
+      "left": {
+        "blocked": 0,
+        "fail": 0,
+        "pass": 9,
+        "sourceType": "operator-capture",
+        "unscored": 21
+      },
+      "right": {
+        "blocked": 0,
+        "fail": 0,
+        "pass": 8,
+        "sourceType": "operator-capture",
+        "unscored": 22
+      },
+      "schema": "fundlix-eval-paired-score@1",
+      "scoredOnBoth": 8,
+      "selectionSha256": "435b09bcd02cca8e593f003749a9f20e360837db8a78bed5c634fcd113d9803a",
+      "total": 30
+    },
+    "right": {
+      "byGroup": {
+        "calculation": {
+          "abstentionRate": null,
+          "accuracy": 0,
+          "attempted": 0,
+          "basisRate": 0,
+          "completed": 0,
+          "costMicrosUsd": {
+            "observed": 0,
+            "perAttempt": null,
+            "perPass": null,
+            "total": null
+          },
+          "coverage": 0,
+          "evidenceHitRate": 0,
+          "failed": 0,
+          "incorrectAbstentions": 0,
+          "justified": 0,
+          "latencyMs": {
+            "observed": 0,
+            "p50": null,
+            "p95": null
+          },
+          "missedAbstentions": 0,
+          "missing": 10,
+          "passed": 0,
+          "planned": 10,
+          "timeout": 0,
+          "valueRate": 0,
+          "wilson95": [
+            0,
+            0.2775401687666166
+          ]
+        },
+        "gap": {
+          "abstentionRate": null,
+          "accuracy": 0,
+          "attempted": 0,
+          "basisRate": 0,
+          "completed": 0,
+          "costMicrosUsd": {
+            "observed": 0,
+            "perAttempt": null,
+            "perPass": null,
+            "total": null
+          },
+          "coverage": 0,
+          "evidenceHitRate": 0,
+          "failed": 0,
+          "incorrectAbstentions": 0,
+          "justified": 0,
+          "latencyMs": {
+            "observed": 0,
+            "p50": null,
+            "p95": null
+          },
+          "missedAbstentions": 0,
+          "missing": 10,
+          "passed": 0,
+          "planned": 10,
+          "timeout": 0,
+          "valueRate": 0,
+          "wilson95": [
+            0,
+            0.2775401687666166
+          ]
+        },
+        "lookup": {
+          "abstentionRate": 0,
+          "accuracy": 0.8,
+          "attempted": 10,
+          "basisRate": 0.8,
+          "completed": 8,
+          "costMicrosUsd": {
+            "observed": 0,
+            "perAttempt": null,
+            "perPass": null,
+            "total": null
+          },
+          "coverage": 0.8,
+          "evidenceHitRate": 0.8,
+          "failed": 2,
+          "incorrectAbstentions": 0,
+          "justified": 0,
+          "latencyMs": {
+            "observed": 10,
+            "p50": 6582,
+            "p95": 31031
+          },
+          "missedAbstentions": 0,
+          "missing": 0,
+          "passed": 8,
+          "planned": 10,
+          "timeout": 0,
+          "valueRate": 0.8,
+          "wilson95": [
+            0.49015684672072335,
+            0.9433190520193067
+          ]
+        }
+      },
+      "candidateSha256": "45034861c9eda79e2a40ecc7a991b7368cfb8f0a6aa08a80a2e06a6e2f440b3b",
+      "controlsSha256": "435027bbe5bfc2d68284b30809efb0deb490cff93e52595f557ec97b08e592cc",
+      "evidenceSha256": "12910372193287f91975b341d581c8d0f2c34c550133c7997e66a4602585eacd",
+      "observed": {
+        "decodingSha256": null,
+        "modelRevisionSha256": "00fe3633a3b5916d9b0838080f45a6933ac57c321d9f24d008c6c97daf6bd126",
+        "providerSha256": "d6a69fc11fb1834279bd6a1c44b6b4438f4f0da3b5672f16d417cb535f08b7e3",
+        "systemPromptSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "toolsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "planSha256": "d7a6546b4f868bbcad8334a49c2bd1a39a0a41be349fe3d1fb4b22750b2ff9bb",
+      "rows": [
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "sales",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 6340,
+          "references": true,
+          "rules": {
+            "amount-unit-period": "PASS"
+          },
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "cash",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 6642,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "eps",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 6864,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "yield",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 6686,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "debt",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 6159,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "expense",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 7869,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "loss",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 5381,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": false,
+          "basis": true,
+          "caseId": "shares",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 6582,
+          "references": true,
+          "rules": {},
+          "status": "completed",
+          "value": true,
+          "verdict": "pass"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "nav",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 4050,
+          "references": null,
+          "rules": {},
+          "status": "failed",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "segment",
+          "costMicrosUsd": null,
+          "group": "lookup",
+          "latencyMs": 31031,
+          "references": null,
+          "rules": {},
+          "status": "failed",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "margin",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "growth",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "net-debt",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "spread",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "fx",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "free-cash",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "amendment",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "exposure",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "current-ratio",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "pnl",
+          "costMicrosUsd": null,
+          "group": "calculation",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "late",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {
+            "source-availability": "UNKNOWN"
+          },
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "period",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "currency",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "truncated",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {
+            "partial-source": "UNKNOWN"
+          },
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "scope",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "conflict",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "unit",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "definition",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "denominator",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        },
+        {
+          "abstained": null,
+          "basis": null,
+          "caseId": "identity",
+          "costMicrosUsd": null,
+          "group": "gap",
+          "latencyMs": null,
+          "references": null,
+          "rules": {},
+          "status": "missing",
+          "value": null,
+          "verdict": "unscored"
+        }
+      ],
+      "schema": "fundlix-pilot-report@1",
+      "selectionSha256": "435b09bcd02cca8e593f003749a9f20e360837db8a78bed5c634fcd113d9803a",
+      "sourceType": "operator-capture",
+      "suiteSha256": "001db2c7a2dd1d6dd9662ff2b77de7112f72302828c736c0aa77633e81fae823",
+      "summary": {
+        "abstentionRate": 0,
+        "accuracy": 0.26666666666666666,
+        "attempted": 10,
+        "basisRate": 0.26666666666666666,
+        "completed": 8,
+        "costMicrosUsd": {
+          "observed": 0,
+          "perAttempt": null,
+          "perPass": null,
+          "total": null
+        },
+        "coverage": 0.26666666666666666,
+        "evidenceHitRate": 0.26666666666666666,
+        "failed": 2,
+        "incorrectAbstentions": 0,
+        "justified": 0,
+        "latencyMs": {
+          "observed": 10,
+          "p50": 6582,
+          "p95": 31031
+        },
+        "missedAbstentions": 0,
+        "missing": 20,
+        "passed": 8,
+        "planned": 30,
+        "timeout": 0,
+        "valueRate": 0.26666666666666666,
+        "wilson95": [
+          0.14182495553910618,
+          0.4444830204431169
+        ]
+      },
+      "unknownReason": "unavailable"
+    },
+    "schema": "fundlix-pilot-pair@1",
+    "unverifiedControls": true
+  },
+  "schema": "fundlix-architecture-defaults@1",
+  "stopped": "operator-cost",
+  "usage": {
+    "analyst": [
+      {
+        "cached": 0,
+        "input": 359,
+        "output": 30
+      },
+      {
+        "cached": 0,
+        "input": 359,
+        "output": 34
+      },
+      {
+        "cached": 0,
+        "input": 319,
+        "output": 35
+      },
+      {
+        "cached": 0,
+        "input": 362,
+        "output": 87
+      },
+      {
+        "cached": 0,
+        "input": 319,
+        "output": 11
+      },
+      {
+        "cached": 0,
+        "input": 350,
+        "output": 92
+      },
+      {
+        "cached": 0,
+        "input": 321,
+        "output": 12
+      },
+      {
+        "cached": 0,
+        "input": 351,
+        "output": 25
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "single": [
+      {
+        "cached": 0,
+        "input": 300,
+        "output": 13
+      },
+      {
+        "cached": 0,
+        "input": 300,
+        "output": 11
+      },
+      {
+        "cached": 0,
+        "input": 260,
+        "output": 12
+      },
+      {
+        "cached": 0,
+        "input": 303,
+        "output": 13
+      },
+      {
+        "cached": 0,
+        "input": 260,
+        "output": 11
+      },
+      {
+        "cached": 0,
+        "input": 291,
+        "output": 24
+      },
+      {
+        "cached": 0,
+        "input": 262,
+        "output": 12
+      },
+      {
+        "cached": 0,
+        "input": 292,
+        "output": 10
+      },
+      {
+        "cached": 0,
+        "input": 266,
+        "output": 13
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "team": [
+      {
+        "cached": 0,
+        "input": 352,
+        "output": 13
+      },
+      {
+        "cached": 0,
+        "input": 350,
+        "output": 11
+      },
+      {
+        "cached": 0,
+        "input": 311,
+        "output": 12
+      },
+      {
+        "cached": 0,
+        "input": 394,
+        "output": 13
+      },
+      {
+        "cached": 0,
+        "input": 310,
+        "output": 11
+      },
+      {
+        "cached": 0,
+        "input": 379,
+        "output": 33
+      },
+      {
+        "cached": 0,
+        "input": 312,
+        "output": 12
+      },
+      {
+        "cached": 0,
+        "input": 341,
+        "output": 24
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "verifiedOriginals": 25,
+  "workMarkers": 27
+}
