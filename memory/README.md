@@ -57,3 +57,39 @@ node --test test/memory-runtime.test.mjs test/memory-pair.test.mjs
 ```
 
 读取上面重新采集的 actual.json 也可以。评分器从冻结时间线重新核对每题的档案和预期版本，分别统计 OFF 和 ON。实测 OFF 命中 0/7，ON 命中 7/7，无须记忆的 3 题两侧均未检出不当条目。两侧各 10 个可观察场景均未出现过期、未来或其他档案的记录。缺失行仍占计划分母。模型调用次数为 0，回答正确率、命中后正确使用率、正确弃权率、耗时和费用均为 null。不能把脚本的 7/10 回答成绩填到这份报告中。
+
+## 准备真实回答的离线对照
+
+下例用虚构配置生成 20 张题票，再读取空记录。没有采集时应看到 unpaired 为 10，两侧 accuracy 均为 null。工具没有请求模型的入口。
+
+```sh
+out=$(mktemp -d)
+node --input-type=module - "$out" <<'JS'
+import { writeFileSync } from 'node:fs';
+import { hash } from './pilot/freeze.mjs';
+const names = ['modelRevision', 'provider', 'tools', 'budget', 'decoding', 'systemPrompt', 'harness'];
+const controls = Object.fromEntries(names.map(k => [k + 'Sha256', hash('fixture-' + k)]));
+writeFileSync(process.argv[2] + '/config.json', JSON.stringify({
+  schema:'fundlix-memory-config@1', studyId:'demo', population:'synthetic-fixture', controls
+}), {flag:'wx'});
+JS
+node memory/compare.mjs freeze "$out/config.json" > "$out/plan.json"
+node --input-type=module - "$out" <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs';
+import { digest } from './pilot/freeze.mjs';
+const dir = process.argv[2];
+const plan = JSON.parse(readFileSync(dir + '/plan.json'));
+writeFileSync(dir + '/capture.json', JSON.stringify({
+  schema:'fundlix-memory-capture@1', planSha256:digest(plan), attempts:[]
+}), {flag:'wx'});
+JS
+node memory/compare.mjs grade "$out/plan.json" "$out/capture.json" > "$out/report.json"
+node -e 'const r=require(process.argv[1]); console.log(r.tally, r.on.summary.accuracy, r.off.summary.accuracy)' "$out/report.json"
+node --test test/memory*.test.mjs
+```
+
+获批后再为独立采集使用新的 studyId 和 operator-capture。将配置中七个示例摘要替换为冻结的模型版本、供应商、工具、预算、解码设置、系统提示和 Fundlix 版本摘要。文本按原始 UTF-8，结构化数据按 selectionJson 计算 SHA-256。按计划先后顺序执行，逐日应用虚构档案的变更。只给当前题面和对应环境，OFF 不接入档案，ON 只读对应档案，身份不确定时两侧都不选档案。禁止把整份时间线或未来版本放入提示。
+
+私有 attempts 每行记录 runId、mode、owner、day、promptSha256 和实际 controls，均须与题票匹配。另填 status（completed、failed 或 timeout）、retrieved（事实编号数组，未知为 null）、原始 answer 和 answerSha256（未完成时都为 null）、latencyMs 和 costMicrosUsd（非负整数，未知为 null）。缺席的 Run 省略，不能重试或换票。可参考[完整的合成行](../test/memory-capture.test.mjs)。文件只在本地读取，输出不含原答。导入只能核对声明的一致性，无法认证真实执行。
+
+严格匹配不裁剪空白。未识别的回答记入 unclassified 和严格未通过，人工核查前不推断有无过期、未来或跨档案信息。相关错误率只以可分类回答为分母。未配齐的题单列，主分母仍为 10。没有观测时保留 null。

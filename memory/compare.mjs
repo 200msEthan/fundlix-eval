@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { check, digest, hash } from '../pilot/freeze.mjs';
+import { check, digest, hash, hex } from '../pilot/freeze.mjs';
 import { selectionJson } from '../src/frozen-selection.mjs';
 import { readJson } from '../src/native-report-adapter.mjs';
 
@@ -88,7 +88,7 @@ function score(mode, input) {
     ...summarize(mode, input.observations) };
 }
 
-function summarize(mode, items) {
+function summarize(mode, items, captured = false) {
   const observations = new Map();
   for (const row of items) {
     check(
@@ -109,6 +109,7 @@ function summarize(mode, items) {
     check(
       row.answer === null ||
         row.answer === 'ABSTAIN' ||
+        (captured && typeof row.answer === 'string' && row.answer.isWellFormed()) ||
         [...records.values()].some((f) => f.value === row.answer),
       'ANSWER'
     );
@@ -119,6 +120,7 @@ function summarize(mode, items) {
     const recalled = obs?.retrieved?.map((k) => records.get(k)) ?? null;
     const value = obs?.answer ?? null;
     const used = [...records.values()].find((f) => f.value === value);
+    const classified = !!used || value === 'ABSTAIN';
     const mismatch = (f) => f.owner !== owner;
     const stale = (f) => !mismatch(f) && f.field === field && f.to !== null && f.to <= day;
     const future = (f) => !mismatch(f) && f.field === field && f.from > day;
@@ -140,9 +142,9 @@ function summarize(mode, items) {
       staleRetrieval: recalled?.some(stale) ?? null,
       futureRetrieval: recalled?.some(future) ?? null,
       foreignRetrieval: recalled?.some(mismatch) ?? null,
-      staleAnswer: value === null ? null : !!used && stale(used),
-      futureAnswer: value === null ? null : !!used && future(used),
-      foreignAnswer: value === null ? null : !!used && mismatch(used),
+      staleAnswer: !classified ? null : !!used && stale(used),
+      futureAnswer: !classified ? null : !!used && future(used),
+      foreignAnswer: !classified ? null : !!used && mismatch(used),
       latencyMs: obs?.latencyMs ?? null,
       costMicrosUsd: obs?.costMicrosUsd ?? null
     };
@@ -152,7 +154,8 @@ function summarize(mode, items) {
   const need = subset((r) => r.needsMemory),
     gaps = subset((r) => !r.needsMemory);
   const retrieved = subset((r) => r.knownRetrieval),
-    answered = subset((r) => r.answered);
+    answered = subset((r) => r.answered),
+    classified = answered.filter(r => r.foreignAnswer !== null);
   const ms = rows
     .map((r) => r.latencyMs)
     .filter(Number.isInteger)
@@ -176,9 +179,9 @@ function summarize(mode, items) {
         gaps.filter((r) => r.knownRetrieval),
         'inappropriateRetrieval'
       ),
-      staleAnswer: measure(answered, 'staleAnswer'),
-      futureAnswer: measure(answered, 'futureAnswer'),
-      foreignAnswer: measure(answered, 'foreignAnswer'),
+      staleAnswer: measure(classified, 'staleAnswer'),
+      futureAnswer: measure(classified, 'futureAnswer'),
+      foreignAnswer: measure(classified, 'foreignAnswer'),
       foreignRetrieval: measure(retrieved, 'foreignRetrieval'),
       latencyMs: {
         observed: ms.length,
@@ -239,6 +242,13 @@ export function compare(input) {
   check(exact(input, modes), 'INVALID_PAIR');
   const off = score('off', input.off),
     on = score('on', input.on);
+  return {
+    schema: 'fundlix-memory-pair@1', population: 'synthetic-fixture', suiteSha256,
+    controls: structuredClone(controls), off, on, tally: pairedCounts(off, on)
+  };
+}
+
+function pairedCounts(off, on) {
   const tally = { offWins: 0, onWins: 0, ties: 0, unpaired: 0 };
   off.rows.forEach((a, i) => {
     const b = on.rows[i];
@@ -247,23 +257,88 @@ export function compare(input) {
     else if (a.correct) tally.offWins++;
     else tally.onWins++;
   });
-  return {
-    schema: 'fundlix-memory-pair@1',
-    population: 'synthetic-fixture',
-    suiteSha256,
-    controls: structuredClone(controls),
-    off,
-    on,
-    tally
-  };
+  return tally;
+}
+
+export function freezeCapture(config) {
+  const fields = ['modelRevisionSha256', 'providerSha256', 'toolsSha256', 'budgetSha256',
+    'decodingSha256', 'systemPromptSha256', 'harnessSha256'];
+  check(exact(config, ['schema', 'studyId', 'population', 'controls']) &&
+    config.schema === 'fundlix-memory-config@1' &&
+    ['synthetic-fixture', 'operator-capture'].includes(config.population) &&
+    typeof config.studyId === 'string' && /^[a-z0-9-]{1,48}$/.test(config.studyId) &&
+    exact(config.controls, fields) && Object.values(config.controls).every(hex), 'MEMORY_CONFIG');
+  const prefix = digest({ config, suiteSha256 }).slice(0, 24);
+  const tickets = [...tasks].sort((a, b) => a.day.localeCompare(b.day)).flatMap(
+    ({ id, day, owner, question }, i) => {
+      const prompt = question + ' Return only the exact stored value or ABSTAIN.';
+      return (i % 2 ? ['on', 'off'] : modes).map(mode => ({
+        id, day, owner, mode, prompt, promptSha256: hash(prompt),
+        runId: 'memory-' + prefix + '-' + id + '-' + mode
+      }));
+    }
+  );
+  return { schema: 'fundlix-memory-capture-plan@1', suiteSha256,
+    config: structuredClone(config), tickets };
+}
+
+export function gradeCapture(frozen, evidence) {
+  check(digest(frozen) === digest(freezeCapture(frozen.config)), 'MEMORY_PLAN');
+  check(exact(evidence, ['schema', 'planSha256', 'attempts']) &&
+    evidence.schema === 'fundlix-memory-capture@1' && evidence.planSha256 === digest(frozen) &&
+    Array.isArray(evidence.attempts), 'MEMORY_BINDING');
+  const byRun = new Map();
+  for (const a of evidence.attempts) {
+    const t = frozen.tickets.find(t => t.runId === a.runId);
+    check(exact(a, ['runId', 'mode', 'owner', 'day', 'promptSha256', 'controls', 'status', 'retrieved',
+      'answer', 'answerSha256', 'latencyMs', 'costMicrosUsd']) &&
+      t && !byRun.has(a.runId) && a.mode === t.mode && a.owner === t.owner &&
+      a.day === t.day && a.promptSha256 === t.promptSha256 &&
+      digest(a.controls) === digest(frozen.config.controls), 'MEMORY_RUN');
+    check(a.status === 'completed'
+      ? typeof a.answer === 'string' && a.answer.trim() && hash(a.answer) === a.answerSha256
+      : ['failed', 'timeout'].includes(a.status) && a.answer === null && a.answerSha256 === null,
+    'MEMORY_ANSWER');
+    byRun.set(a.runId, a);
+  }
+  function arm(mode) {
+    const attempts = new Map(frozen.tickets.filter(t => t.mode === mode)
+      .map(t => [t.id, byRun.get(t.runId)]));
+    const observations = [];
+    for (const [id, a] of attempts) {
+      if (!a) continue;
+      const { retrieved, answer, latencyMs, costMicrosUsd } = a;
+      observations.push({ id, retrieved, answer, latencyMs, costMicrosUsd });
+    }
+    const { rows, summary } = summarize(mode, observations, true);
+    for (const r of rows) r.status = attempts.get(r.id)?.status ?? 'missing';
+    summary.unclassified = rows.filter(r => r.answered && r.foreignAnswer === null).length;
+    if (!summary.answered) summary.accuracy = null;
+    if (!rows.some(r => !r.needsMemory && r.answered)) summary.justifiedAbstention = null;
+    if (!rows.some(r => r.correctWithRecall !== null)) summary.correctWithRecall = null;
+    if (!rows.some(r => r.hit !== null)) summary.recall = null;
+    for (const r of rows) if (!r.answered) r.correct = null;
+    return { rows, summary };
+  }
+  const off = arm('off'), on = arm('on');
+  return { schema: 'fundlix-memory-capture-report@1', population: frozen.config.population,
+    suiteSha256, planSha256: digest(frozen), evidenceSha256: digest(evidence),
+    off, on, tally: pairedCounts(off, on) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [command, file, ...rest] = process.argv.slice(2);
-  check(
-    !rest.length && ((command === 'example' && !file) || (['compare', 'retrieval'].includes(command) && file)),
-    'USAGE'
-  );
-  const evaluate = command === 'retrieval' ? retrievalReport : compare;
-  process.stdout.write(selectionJson(file ? evaluate((await readJson(file)).doc) : example()));
+  try {
+    const [command, ...paths] = process.argv.slice(2);
+    const commands = new Map([
+      ['example', example], ['compare', compare], ['retrieval', retrievalReport],
+      ['freeze', freezeCapture], ['grade', gradeCapture]
+    ]);
+    const run = commands.get(command);
+    check(run && paths.length === run.length, 'USAGE');
+    const docs = await Promise.all(paths.map(async p => (await readJson(p)).doc));
+    process.stdout.write(selectionJson(run(...docs)));
+  } catch (error) {
+    console.error(/^[A-Z_]+$/.test(error.message) ? error.message : 'INVALID_MEMORY_INPUT');
+    process.exitCode = 2;
+  }
 }
