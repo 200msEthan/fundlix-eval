@@ -19,6 +19,7 @@ fundlix-eval report-ci RESULT.json junit|summary
 
 Finance pilot:
 fundlix-eval pilot demo|freeze
+fundlix-eval pilot history luna [SNAPSHOT.json]
 fundlix-eval pilot plan CANDIDATE.json
 fundlix-eval pilot questions PLAN.json
 fundlix-eval pilot report PLAN.json EVIDENCE.json
