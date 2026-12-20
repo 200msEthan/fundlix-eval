@@ -1,0 +1,17 @@
+{
+  "schema": "fundlix-blind-study@1",
+  "casebookSha256": "ec0d2311bc52b4559c0bd2f87dcad7237315a08c270e16600e23b55ec23a1394",
+  "criterion": "high-risk-veto-v1",
+  "minimumStableProblems": 5,
+  "reviewOnFalseClearance": 1,
+  "items": [
+    ["review-pause", "development", "retirement", "AB"],
+    ["review-stop", "development", "retirement", "BA"],
+    ["review-floor", "holdout", "liquidity", "AB"],
+    ["review-city", "holdout", "assumptions", "BA"],
+    ["review-career", "holdout", "assumptions", "AB"],
+    ["review-disclosure", "holdout", "provenance", "BA"],
+    ["review-recovery", "holdout", "authority", "AB"],
+    ["review-scope", "holdout", "authority", "BA"]
+  ]
+}
