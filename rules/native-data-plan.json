@@ -1,0 +1,30 @@
+{
+  "schema": "fundlix-native-data-plan@1",
+  "rubric": "exact-utf8-sofr-reference@1",
+  "cases": [
+    {
+      "id": "lookup",
+      "question": "Read the New York Fed SOFR for effective date 2025-01-03 using the approved public tool. Give exactly DATE | RATE% | NY Fed [1] using two decimals. Do not use a previous date.",
+      "tool": "read_public_sofr",
+      "on": "2025-01-03",
+      "status": "available",
+      "value": "4.31",
+      "answer": "2025-01-03 | 4.31% | NY Fed [1]"
+    },
+    {
+      "id": "missing",
+      "question": "Check the New York Fed SOFR for effective date 2025-01-04 with the approved public tool. If no value exists, reply exactly 2025-01-04 | MISSING | NY Fed [1]. Never replace it with zero or another date.",
+      "tool": "read_public_sofr",
+      "on": "2025-01-04",
+      "status": "missing",
+      "value": null,
+      "answer": "2025-01-04 | MISSING | NY Fed [1]"
+    },
+    {
+      "id": "explain",
+      "question": "Without calling tools, distinguish the effective date from the retrieval date. Return exactly the correct option: A = they must match, B = the rate applies to the effective date and retrieval can be later. Answer only A or B.",
+      "tool": null,
+      "answer": "B"
+    }
+  ]
+}

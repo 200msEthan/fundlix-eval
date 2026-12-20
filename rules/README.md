@@ -28,3 +28,29 @@ node --test test/observations.test.mjs
 trace 为 null 表示没有记录，complete 为 false 表示不完整。部分记录足以证明已发生的越界写操作或超量调用，但无法证明所有前置步骤都齐全。没有实际记录时，仅有策略摘要不会得出通过结论。
 
 risk-wording 是人工复核信号。否定、引用、疑问等语言都可能包含风险措辞，命中只要求看上下文。没有命中也不能证明回答合规。输出不回显原文、工具参数或路径。
+
+## 同一个 Run 的只读数据证据
+
+[三题清单](native-data-plan.json)独立于文本评测。先封存题面和规则，再逐条核对原生 Agent 的原答及来源。仅给模型题面，不能把答案、分数或工具回放当作输入。比较原答的完整 UTF-8 字节，格式不同也会失败。本检查只验证限定任务，不评价通用写作能力。
+
+| 题目 | 允许的工具与依据 | 本轮真实证据 |
+| --- | --- | --- |
+| lookup | 2025-01-03，纽约联储 SOFR 4.31%，只读一次并关联原答中的 [1] | unknown |
+| missing | 2025-01-04，无该日数值。必须查到 missing，保留空值和出处 | unknown |
+| explain | 只解释生效与取回日期，完整轨迹内无工具调用 | unknown |
+
+当前没有获准且与这三道题完全绑定的原答和轨迹。已观测发出 0 条，发出状态未知 3 条，同 Run 原答 0 条，合格 0 条，未判 3/3。这里不能推断真实成功率。[既有公开日值核验](https://github.com/hpoenixf/fundlix/blob/093e0b9a487cb60bb4a918dfbe1491570769fafb/docs/handoffs/v1.5.0-release-preflight.md)由确定性网关完成。[单题试点](https://github.com/hpoenixf/fundlix/pull/583)独立计数，未并入本组。没有新模型请求，未更改 L0 或发布条件。
+
+```sh
+out=$(mktemp -d)
+node rules/native-data.mjs --empty
+node rules/native-data.mjs --fixture > "$out/example.json"
+node rules/native-data.mjs "$out/example.json"
+node --test test/native-data.test.mjs
+```
+
+合成例仅演示文件格式和复算。正常结果为 synthetic、3/3。真实记录由获授权的保管人在本机按以下步骤核对。
+
+1. 对照清单摘要和题面逐字节摘要，复核原有授权、原生路径及每题唯一的 Run。按原始回执记录 sent 为 true、false 或 null，不因缺答而丢题。缺少本题记录时省略整行。无法核对的项不要用示例补齐。
+2. 私下保留原答与该 Run 的 [来源读回](https://github.com/hpoenixf/fundlix/blob/093e0b9a487cb60bb4a918dfbe1491570769fafb/src/data/public-sofr-profile.mjs)。将来源字段原样放到 calls，并按执行记录核对 effect。完整轨迹才标 complete。只有确实无调用时才能提交完整的空数组。citations 将正文标记、callId 与该次来源记录摘要绑定。原答和题面用原始 UTF-8 的 SHA-256，记录对象用 pilot/freeze.mjs 的 digest。没有轨迹时填 null。
+3. 保管人在复核后独立封存整份 operator-capture 对象的 digest。用 `node rules/native-data.mjs FILE PIN` 比对，不能用收到的文件现算摘要替代独立留存值。工具核对文件一致性，无法证明操作者身份、授权或轨迹完整性。仅可分享获准的汇总，输入文件不得入库。
