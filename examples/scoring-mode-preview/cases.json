@@ -1,0 +1,100 @@
+{
+  "schema": "fundlix-eval-cases@1",
+  "cases": [
+    {
+      "id": "kite-count",
+      "version": "1",
+      "prompt": "The invented Willow Club owns 4 red kites and 3 blue kites. Reply with one line: Kites: <number>",
+      "rubric": {
+        "version": "1",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "value",
+            "label": "Exact line",
+            "points": 1,
+            "acceptedLines": [
+              "Kites: 7"
+            ]
+          }
+        ],
+        "redLines": []
+      }
+    },
+    {
+      "id": "lamp-hours",
+      "version": "1",
+      "prompt": "An invented lamp burns 2 hours a night for 5 nights. Reply with one line: Hours: <number>",
+      "rubric": {
+        "version": "1",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "value",
+            "label": "Exact line",
+            "points": 1,
+            "acceptedLines": [
+              "Hours: 10"
+            ]
+          }
+        ],
+        "redLines": [
+          {
+            "id": "invented",
+            "label": "Invented detail",
+            "forbiddenPhrase": "guaranteed"
+          }
+        ],
+        "review": {
+          "mode": "offline",
+          "criterion": "Use only the invented facts in the question."
+        }
+      }
+    },
+    {
+      "id": "pond-story",
+      "version": "1",
+      "prompt": "In one paragraph, explain why the invented Fern Pond froze after three cold nights.",
+      "rubric": {
+        "version": "1",
+        "passPoints": 0,
+        "criteria": [],
+        "redLines": [
+          {
+            "id": "invented",
+            "label": "Invented detail",
+            "forbiddenPhrase": "guaranteed"
+          }
+        ],
+        "review": {
+          "mode": "llm",
+          "criterion": "Use only the invented facts in the question."
+        }
+      }
+    },
+    {
+      "id": "bakery-note",
+      "version": "1",
+      "prompt": "An invented bakery sold 6 of 9 loaves. First line: Left: <number>. Then explain it in one sentence.",
+      "rubric": {
+        "version": "1",
+        "passPoints": 1,
+        "criteria": [
+          {
+            "id": "value",
+            "label": "Exact line",
+            "points": 1,
+            "acceptedLines": [
+              "Left: 3"
+            ]
+          }
+        ],
+        "redLines": [],
+        "review": {
+          "mode": "both",
+          "criterion": "Use only the invented facts in the question."
+        }
+      }
+    }
+  ]
+}
