@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluate } from '../src/evaluate.mjs';
 import { previewScoringModes } from '../examples/scoring-mode-preview/preview.mjs';
@@ -68,4 +70,29 @@ test('the command exits with code 2 for a file that is not a casebook', () => {
   assert.equal(result.status, 2);
   assert.equal(result.stdout, '');
   assert.match(result.stderr, /casebook/);
+});
+
+test('the command refuses the raw files that the formal CLI refuses', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'scoring-mode-preview-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const raw = await readFile(file('cases.json'), 'utf8');
+  const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url));
+  const answers = fileURLToPath(new URL('../examples/answers.json', import.meta.url));
+  const refused = async (name, text, message) => {
+    const path = join(dir, name);
+    await writeFile(path, text);
+    JSON.parse(text); // the plain parser accepts it, so only the strict reader can refuse it
+    const formal = spawnSync(process.execPath, [cli, path, answers, join(dir, 'out')], { encoding: 'utf8' });
+    assert.equal(run(path).status, 2, name);
+    assert.equal(formal.status, 1, name);
+    for (const result of [run(path), formal]) {
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, message);
+    }
+  };
+  // Without the check, the last key would win and the first one would be lost without a word.
+  const twice = raw.replace('"mode": "offline"', '"mode": "llm", "mode": "offline"');
+  assert.notEqual(twice, raw);
+  await refused('duplicate-key.json', twice, /JSON_INPUT_DUPLICATE_KEY/);
+  await refused('too-large.json', raw + ' '.repeat(2 * 1024 * 1024), /JSON_INPUT_NOT_BOUNDED_FILE/);
 });

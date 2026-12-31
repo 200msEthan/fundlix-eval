@@ -25,6 +25,6 @@ This uses the four invented cases in [`cases.json`](cases.json). To preview your
 - `redLines` is true when the rubric has red lines. They are checked in every mode, also without a rule score.
 - `summary` has the number of cases for each effective mode, without a declaration, and without a rule score.
 
-The casebook is checked with the evaluator's own validation. An invalid one, for example with an unknown mode, prints the error and exits with code 2.
+The casebook is checked with the evaluator's own validation. An invalid one, for example with an unknown mode, prints the error and exits with code 2. The file is read as strictly as by the formal CLI: a repeated JSON key or a file above 2 MiB is refused too.
 
 The output has case IDs, but no prompts, accepted lines, red-line phrases or review criteria. It describes what the casebook declares. It is not a score or a review result, and it does not replace the review that is needed after the answers arrive.

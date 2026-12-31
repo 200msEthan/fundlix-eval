@@ -4,6 +4,9 @@ import { isMain } from '../../src/is-main.mjs';
 import { questions } from '../../src/evaluate.mjs';
 import { readLocalJson } from '../../src/read-local-json.mjs';
 
+// The same limit and strict reading as src/cli.mjs, so a file that the CLI refuses gets no preview.
+const maxBytes = 2 * 1024 * 1024;
+
 /**
  * Lists the scoring mode of every case, in casebook order, with the counts for each mode.
  *
@@ -44,7 +47,8 @@ if (isMain(import.meta)) {
   try {
     const [path = new URL('cases.json', import.meta.url), ...extra] = process.argv.slice(2);
     if (extra.length) throw Error('usage: node examples/scoring-mode-preview/preview.mjs [CASES.json]');
-    console.log(JSON.stringify(previewScoringModes(await readLocalJson(path, 5_000_000)), null, 2));
+    const casebook = await readLocalJson(path, maxBytes, { rejectDuplicateKeys: true });
+    console.log(JSON.stringify(previewScoringModes(casebook), null, 2));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 2;
